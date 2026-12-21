@@ -74,7 +74,7 @@ export interface GeoPoint {
 
 export type LocationSource = 'default' | 'device' | 'fallback';
 
-export type AppTab = 'nearby' | 'mine' | 'admin';
+export type AppTab = 'nearby' | 'dashboard' | 'mine' | 'admin';
 
 export const ADMIN_EMAIL = 'vratisingh1@gmail.com';
 

@@ -8,6 +8,7 @@ import {
 import {
   AlertCircle,
   ArrowLeft,
+  BarChart3,
   CheckCircle2,
   ClipboardList,
   Compass,
@@ -57,6 +58,7 @@ import { ReportFormPanel } from './components/ReportFormPanel';
 import { SignInPromptModal } from './components/SignInPromptModal';
 import { MyReportsView } from './components/MyReportsView';
 import { AdminDashboardView } from './components/AdminDashboardView';
+import { DashboardView } from './components/DashboardView';
 import { AnimalIcon } from './components/AnimalIcon';
 
 const HERO_ILLUSTRATION_URL =
@@ -131,7 +133,7 @@ export default function App() {
   // Ensure users cannot stay on restricted tabs after auth changes
   useEffect(() => {
     if (!authReady) return;
-    if (!user && activeTab !== 'nearby') {
+    if (!user && activeTab !== 'nearby' && activeTab !== 'dashboard') {
       setActiveTab('nearby');
     } else if (activeTab === 'admin' && !isAdmin) {
       setActiveTab('nearby');
@@ -704,6 +706,19 @@ export default function App() {
               Nearby
             </button>
 
+            <button
+              type="button"
+              onClick={() => handleTabChange('dashboard')}
+              aria-current={activeTab === 'dashboard' ? 'page' : undefined}
+              className={`min-h-[38px] rounded-xl px-4 text-sm font-bold transition-all duration-200 whitespace-nowrap ${
+                activeTab === 'dashboard'
+                  ? 'bg-[#fffdf8] text-[#1c4a38] shadow-xs'
+                  : 'text-[#5b6258] hover:text-[#1c4a38]'
+              }`}
+            >
+              Dashboard
+            </button>
+
             {user && (
               <button
                 type="button"
@@ -1153,6 +1168,16 @@ export default function App() {
           </div>
         )}
 
+        {/* DASHBOARD TAB (visible to everyone) */}
+        {activeTab === 'dashboard' && (
+          <DashboardView
+            reports={allReports}
+            isLoading={isLoadingReports}
+            onReportClick={handleReportButtonClick}
+            onViewNearby={() => handleTabChange('nearby')}
+          />
+        )}
+
         {/* ADMIN TAB */}
         {activeTab === 'admin' && isAdmin && (
           <AdminDashboardView
@@ -1169,7 +1194,7 @@ export default function App() {
       >
         <div
           className={`grid h-16 items-center ${
-            isAdmin ? 'grid-cols-4' : 'grid-cols-3'
+            isAdmin ? 'grid-cols-5' : 'grid-cols-4'
           }`}
         >
           <button
@@ -1183,7 +1208,23 @@ export default function App() {
             }`}
           >
             <Compass className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
-            <span className="text-[11px] font-bold tracking-tight">Nearby</span>
+            <span className="text-[10.5px] font-bold tracking-tight">Nearby</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange('dashboard')}
+            aria-current={activeTab === 'dashboard' ? 'page' : undefined}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${
+              activeTab === 'dashboard'
+                ? 'text-[#1c4a38]'
+                : 'text-[#6e746c] hover:text-[#1c4a38]'
+            }`}
+          >
+            <BarChart3 className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
+            <span className="text-[10.5px] font-bold tracking-tight">
+              Dashboard
+            </span>
           </button>
 
           <button
@@ -1192,7 +1233,7 @@ export default function App() {
             className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[#e4654b] transition-transform active:scale-95"
           >
             <PlusCircle className="h-[24px] w-[24px]" strokeWidth={2.3} aria-hidden="true" />
-            <span className="text-[11px] font-extrabold tracking-tight">
+            <span className="text-[10.5px] font-extrabold tracking-tight">
               Report
             </span>
           </button>
@@ -1212,7 +1253,7 @@ export default function App() {
               strokeWidth={2.2}
               aria-hidden="true"
             />
-            <span className="text-[11px] font-bold tracking-tight">
+            <span className="text-[10.5px] font-bold tracking-tight">
               My reports
             </span>
           </button>
@@ -1233,7 +1274,7 @@ export default function App() {
                 strokeWidth={2.2}
                 aria-hidden="true"
               />
-              <span className="text-[11px] font-bold tracking-tight">
+              <span className="text-[10.5px] font-bold tracking-tight">
                 Admin
               </span>
             </button>
@@ -1244,7 +1285,10 @@ export default function App() {
       {/* Mobile slide-up bottom sheet */}
       <ReportBottomSheet
         report={
-          mobileSheetOpen && !formMode && activeTab !== 'admin'
+          mobileSheetOpen &&
+          !formMode &&
+          activeTab !== 'admin' &&
+          activeTab !== 'dashboard'
             ? selectedReport
             : null
         }
