@@ -1,0 +1,307 @@
+import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+import { LocateFixed } from 'lucide-react';
+import {
+  GeoPoint,
+  NearbyReport,
+  SEARCH_RADIUS_METERS,
+  STATUS_STYLES,
+} from '../types/report';
+import { formatDistanceMeters } from '../utils/geo';
+
+interface ReportsMapProps {
+  center: GeoPoint;
+  centerLabel: string;
+  reports: NearbyReport[];
+  selectedReportId: string | null;
+  onSelectReport: (reportId: string) => void;
+  fitBoundsTrigger: number;
+  focusTrigger: { reportId: string; nonce: number } | null;
+  onRecenter: () => void;
+  isPickingLocation?: boolean;
+  pickedLocation?: GeoPoint | null;
+  onPickLocation?: (point: GeoPoint) => void;
+}
+
+export function ReportsMap({
+  center,
+  centerLabel,
+  reports,
+  selectedReportId,
+  onSelectReport,
+  fitBoundsTrigger,
+  focusTrigger,
+  onRecenter,
+  isPickingLocation = false,
+  pickedLocation = null,
+  onPickLocation,
+}: ReportsMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const centerLayerRef = useRef<L.LayerGroup | null>(null);
+  const draftLayerRef = useRef<L.LayerGroup | null>(null);
+  const radiusCircleRef = useRef<L.Circle | null>(null);
+  const onSelectRef = useRef(onSelectReport);
+  const isPickingRef = useRef(isPickingLocation);
+  const onPickRef = useRef(onPickLocation);
+
+  useEffect(() => {
+    onSelectRef.current = onSelectReport;
+  }, [onSelectReport]);
+
+  useEffect(() => {
+    isPickingRef.current = isPickingLocation;
+  }, [isPickingLocation]);
+
+  useEffect(() => {
+    onPickRef.current = onPickLocation;
+  }, [onPickLocation]);
+
+  // Initialize Leaflet map once
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
+
+    const map = L.map(el, {
+      center: [center.lat, center.lng],
+      zoom: 14,
+      zoomControl: false,
+      scrollWheelZoom: true,
+    });
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+    }).addTo(map);
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    centerLayerRef.current = L.layerGroup().addTo(map);
+    markersLayerRef.current = L.layerGroup().addTo(map);
+    draftLayerRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+
+    map.on('click', (event: L.LeafletMouseEvent) => {
+      if (isPickingRef.current && onPickRef.current) {
+        onPickRef.current({
+          lat: event.latlng.lat,
+          lng: event.latlng.lng,
+        });
+      }
+    });
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+    });
+    resizeObserver.observe(el);
+
+    return () => {
+      resizeObserver.disconnect();
+      map.remove();
+      mapRef.current = null;
+      markersLayerRef.current = null;
+      centerLayerRef.current = null;
+      draftLayerRef.current = null;
+      radiusCircleRef.current = null;
+    };
+    // Initial map mount only; dynamic updates handled by dedicated effects
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Update center marker and 2 km search radius circle
+  useEffect(() => {
+    const map = mapRef.current;
+    const centerLayer = centerLayerRef.current;
+    if (!map || !centerLayer) return;
+
+    centerLayer.clearLayers();
+
+    const circle = L.circle([center.lat, center.lng], {
+      radius: SEARCH_RADIUS_METERS,
+      color: '#0f5c4e',
+      weight: 1.75,
+      dashArray: '6 6',
+      fillColor: '#0f5c4e',
+      fillOpacity: 0.06,
+      interactive: false,
+    }).addTo(centerLayer);
+
+    radiusCircleRef.current = circle;
+
+    const userIcon = L.divIcon({
+      className: 'aas-marker-icon',
+      html: '<div class="aas-user-pin" aria-hidden="true"></div>',
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+    });
+
+    const userMarker = L.marker([center.lat, center.lng], {
+      icon: userIcon,
+      zIndexOffset: 400,
+    });
+
+    const tooltipEl = document.createElement('div');
+    tooltipEl.textContent = centerLabel;
+    userMarker.bindTooltip(tooltipEl, {
+      direction: 'top',
+      offset: [0, -10],
+      className: 'aas-tooltip',
+    });
+
+    userMarker.addTo(centerLayer);
+  }, [center.lat, center.lng, centerLabel]);
+
+  // Render draft location picker pin while creating or editing a report
+  useEffect(() => {
+    const draftLayer = draftLayerRef.current;
+    if (!draftLayer) return;
+
+    draftLayer.clearLayers();
+    if (!isPickingLocation || !pickedLocation) return;
+
+    const draftIcon = L.divIcon({
+      className: 'aas-marker-icon',
+      html: '<div class="aas-draft-pin" aria-hidden="true"></div>',
+      iconSize: [34, 34],
+      iconAnchor: [17, 34],
+    });
+
+    const draftMarker = L.marker([pickedLocation.lat, pickedLocation.lng], {
+      icon: draftIcon,
+      zIndexOffset: 900,
+      interactive: false,
+    });
+
+    const tooltipEl = document.createElement('div');
+    tooltipEl.textContent = 'Selected report location';
+    draftMarker.bindTooltip(tooltipEl, {
+      direction: 'top',
+      offset: [0, -34],
+      className: 'aas-tooltip',
+    });
+
+    draftMarker.addTo(draftLayer);
+  }, [isPickingLocation, pickedLocation]);
+
+  // Fit bounds when explicitly triggered (initial load, location search, recenter)
+  useEffect(() => {
+    const map = mapRef.current;
+    const circle = radiusCircleRef.current;
+    if (!map || !circle) return;
+
+    map.fitBounds(circle.getBounds(), {
+      padding: [28, 28],
+      maxZoom: 15,
+      animate: fitBoundsTrigger > 0,
+    });
+  }, [fitBoundsTrigger, center.lat, center.lng]);
+
+  // Render colored status markers for visible reports
+  useEffect(() => {
+    const layer = markersLayerRef.current;
+    if (!layer) return;
+
+    layer.clearLayers();
+
+    reports.forEach((report) => {
+      const isSelected = report.id === selectedReportId;
+      const statusColor = STATUS_STYLES[report.status].color;
+
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = isSelected
+        ? 'aas-marker-pin aas-marker-pin--selected'
+        : 'aas-marker-pin';
+      pin.style.backgroundColor = statusColor;
+      pin.setAttribute('aria-label', `${report.title}, ${report.status}`);
+
+      const icon = L.divIcon({
+        className: 'aas-marker-icon',
+        html: pin,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+      });
+
+      const marker = L.marker([report.lat, report.lng], {
+        icon,
+        zIndexOffset: isSelected ? 700 : 200,
+      });
+
+      const tooltipContent = document.createElement('div');
+      const titleLine = document.createElement('div');
+      titleLine.style.fontWeight = '600';
+      titleLine.textContent = report.title;
+      const metaLine = document.createElement('div');
+      metaLine.style.opacity = '0.82';
+      metaLine.style.marginTop = '2px';
+      metaLine.textContent = `${report.status} · ${report.anomalyType} · ${formatDistanceMeters(report.distanceMeters)}`;
+      tooltipContent.appendChild(titleLine);
+      tooltipContent.appendChild(metaLine);
+
+      marker.bindTooltip(tooltipContent, {
+        direction: 'top',
+        offset: [0, -16],
+        className: 'aas-tooltip',
+      });
+
+      marker.on('click', () => {
+        if (!isPickingRef.current) {
+          onSelectRef.current(report.id);
+        } else if (onPickRef.current) {
+          onPickRef.current({ lat: report.lat, lng: report.lng });
+        }
+      });
+
+      marker.addTo(layer);
+    });
+  }, [reports, selectedReportId]);
+
+  // Smoothly focus map when a report is selected from the list or "Center on map"
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focusTrigger) return;
+
+    const target = reports.find((r) => r.id === focusTrigger.reportId);
+    if (!target) return;
+
+    const targetZoom = Math.max(map.getZoom(), 15);
+    map.setView([target.lat, target.lng], targetZoom, {
+      animate: true,
+      duration: 0.35,
+    });
+  }, [focusTrigger, reports]);
+
+  return (
+    <div
+      className={`relative h-full w-full overflow-hidden bg-[#e9eeec] ${
+        isPickingLocation ? 'aas-map-picking' : ''
+      }`}
+    >
+      <div
+        ref={containerRef}
+        className="h-full w-full"
+        aria-label="Interactive map of nearby animal anomaly reports"
+      />
+
+      {isPickingLocation && (
+        <div className="pointer-events-none absolute top-3 left-3 right-16 z-[450] flex justify-start sm:justify-center sm:right-3">
+          <div className="rounded-xl border border-[#0f5c4e]/25 bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#0f5c4e] shadow-sm backdrop-blur-sm">
+            Tap the map to place the report pin
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={onRecenter}
+        title="Fit 2 km search area"
+        aria-label="Fit 2 km search area"
+        className="absolute top-3 right-3 z-[450] flex h-11 w-11 items-center justify-center rounded-xl border border-[#14201c]/14 bg-white/95 text-[#14201c] shadow-sm transition-colors hover:bg-[#f0f4f2] hover:text-[#0f5c4e] active:scale-[0.97]"
+      >
+        <LocateFixed className="h-[19px] w-[19px]" strokeWidth={2} />
+      </button>
+    </div>
+  );
+}

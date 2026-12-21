@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #f4f6f5;
+    color: #14201c;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  a {
+    outline-color: #0f5c4e;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom Leaflet controls tuned to calm outdoor-legible aesthetic */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background-color: #e9eeec;
+}
+
+.leaflet-control-zoom {
+  border: 1px solid rgba(20, 32, 28, 0.14) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(20, 32, 28, 0.08) !important;
+}
+
+.leaflet-control-zoom a {
+  width: 38px !important;
+  height: 38px !important;
+  line-height: 38px !important;
+  color: #14201c !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  font-size: 18px !important;
+  border-bottom-color: rgba(20, 32, 28, 0.09) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #f0f4f2 !important;
+  color: #0f5c4e !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.86) !important;
+  color: #4b5954 !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  border-top-left-radius: 6px;
+}
+
+.leaflet-control-attribution a {
+  color: #0f5c4e !important;
+}
+
+/* Report marker pin */
+.aas-marker-icon {
+  background: transparent;
+  border: none;
+}
+
+.aas-marker-pin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 20, 0.28);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.aas-marker-pin::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+.aas-marker-pin--selected {
+  transform: scale(1.24);
+  box-shadow: 0 0 0 5px rgba(20, 32, 28, 0.16), 0 6px 16px rgba(15, 23, 20, 0.34);
+  z-index: 600 !important;
+}
+
+/* User current location marker */
+.aas-user-pin {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background-color: #0f5c4e;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 6px rgba(15, 92, 78, 0.2), 0 2px 6px rgba(15, 23, 20, 0.25);
+}
+
+/* Draft report location picker pin */
+.aas-draft-pin {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px 9999px 9999px 4px;
+  transform: rotate(-45deg);
+  background-color: #0f5c4e;
+  border: 3px solid #ffffff;
+  box-shadow: 0 6px 18px rgba(15, 23, 20, 0.34);
+}
+
+.aas-draft-pin::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+}
+
+.aas-map-picking .leaflet-container,
+.aas-map-picking .leaflet-grab {
+  cursor: crosshair !important;
+}
+
+/* Tooltip styling for quick hover inspection on desktop */
+.leaflet-tooltip.aas-tooltip {
+  background-color: #14201c;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: 0 4px 12px rgba(20, 32, 28, 0.22);
+}
+
+.leaflet-tooltip.aas-tooltip::before {
+  border-top-color: #14201c;
+}
+
+/* Bottom sheet entrance transition */
+@keyframes sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.aas-sheet-enter {
+  animation: sheet-slide-up 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.aas-backdrop-enter {
+  animation: backdrop-fade-in 180ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aas-marker-pin,
+  .aas-sheet-enter,
+  .aas-backdrop-enter {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "AnimalReport": {
+      "title": "Animal Report",
+      "description": "A citizen report of an animal in trouble near the user or Providence University, Taichung. Stored in the top-level reports collection. Contains public sighting location details only (no email or phone PII).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short summary title for the report.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "animalType": {
+          "type": "string",
+          "description": "Type of animal observed (for example Dog, Cat, Bird, Squirrel, Turtle, Rabbit, Other).",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "anomalyType": {
+          "type": "string",
+          "description": "Observed condition of the animal.",
+          "enum": ["Injured", "Sick", "Trapped", "Abandoned", "Dead", "Other"]
+        },
+        "description": {
+          "type": "string",
+          "description": "Details about the animal condition and exact surroundings (max 300 characters).",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "photo": {
+          "type": "string",
+          "description": "Optional browser-resized JPEG data URL (max 800 px wide) or empty string when no photo is attached.",
+          "maxLength": 550000
+        },
+        "address": {
+          "type": "string",
+          "description": "Public street address or nearby landmark of the animal sighting.",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude of the animal sighting (-90 to 90)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude of the animal sighting (-180 to 180)."
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status of the report. Citizen submissions always begin as New. Only admin can change status.",
+          "enum": ["New", "Assigned", "In progress", "Resolved"]
+        },
+        "reporterId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the citizen who submitted the report, or 'sample-seed' for bundled sample entries.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "reporterName": {
+          "type": "string",
+          "description": "Public display name of the reporter.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was created."
+        },
+        "assignedTeam": {
+          "type": "string",
+          "description": "Optional rescue team assigned by the admin.",
+          "enum": ["", "Team A", "Team B", "Team C"],
+          "maxLength": 20
+        },
+        "handlingNote": {
+          "type": "string",
+          "description": "Optional handling note written by the admin.",
+          "maxLength": 500
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Optional 1 to 5 star handling rating submitted by the reporter after the report is Resolved."
+        },
+        "feedback": {
+          "type": "string",
+          "description": "Optional short handling feedback written by the reporter after the report is Resolved (max 200 characters).",
+          "maxLength": 200
+        },
+        "urgency": {
+          "type": "string",
+          "description": "Urgency level chosen by the reporter.",
+          "enum": ["Low", "Medium", "High"]
+        }
+      },
+      "required": [
+        "title",
+        "animalType",
+        "anomalyType",
+        "description",
+        "photo",
+        "address",
+        "lat",
+        "lng",
+        "status",
+        "reporterId",
+        "reporterName",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/AnimalReport"
+      },
+      "description": "Publicly readable collection of citizen animal anomaly reports. Anyone can read. Only verified signed-in users can create. Reporters can edit/delete only while 'New', and can rate/add feedback only when 'Resolved'. Only the verified admin (vratisingh1@gmail.com) can update status, assignedTeam, and handlingNote."
+    }
+  }
+}

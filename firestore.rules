@@ -1,0 +1,188 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'vratisingh1@gmail.com';
+    }
+
+    function isSampleId(reportId) {
+      return reportId in [
+        'rep-01',
+        'rep-02',
+        'rep-03',
+        'rep-04',
+        'rep-05',
+        'rep-06',
+        'rep-07',
+        'rep-08'
+      ];
+    }
+
+    function isValidPhoto(photo) {
+      return photo is string
+        && photo.size() <= 550000
+        && (
+          photo.size() == 0
+          || (photo.size() >= 23 && photo[0:23] == 'data:image/jpeg;base64,')
+        );
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'title',
+          'animalType',
+          'anomalyType',
+          'description',
+          'photo',
+          'address',
+          'lat',
+          'lng',
+          'status',
+          'reporterId',
+          'reporterName',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'animalType',
+          'anomalyType',
+          'description',
+          'photo',
+          'address',
+          'lat',
+          'lng',
+          'status',
+          'reporterId',
+          'reporterName',
+          'createdAt',
+          'assignedTeam',
+          'handlingNote',
+          'rating',
+          'feedback',
+          'urgency'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.animalType is string && data.animalType.size() >= 2 && data.animalType.size() <= 50
+        && data.anomalyType is string && data.anomalyType in ['Injured', 'Sick', 'Trapped', 'Abandoned', 'Dead', 'Other']
+        && data.description is string && data.description.size() >= 5 && data.description.size() <= 300
+        && isValidPhoto(data.photo)
+        && data.address is string && data.address.size() >= 1 && data.address.size() <= 250
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.status is string && data.status in ['New', 'Assigned', 'In progress', 'Resolved']
+        && data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 100
+        && data.createdAt is timestamp
+        && (!('assignedTeam' in data) || (data.assignedTeam is string && data.assignedTeam in ['', 'Team A', 'Team B', 'Team C']))
+        && (!('handlingNote' in data) || (data.handlingNote is string && data.handlingNote.size() <= 500))
+        && (!('rating' in data) || (data.rating is int && data.rating >= 1 && data.rating <= 5))
+        && (!('feedback' in data) || (data.feedback is string && data.feedback.size() <= 200))
+        && (!('urgency' in data) || (data.urgency is string && data.urgency in ['Low', 'Medium', 'High']));
+    }
+
+    // Public animal anomaly reports
+    match /reports/{reportId} {
+      // Anyone can view public animal sighting reports
+      allow get: if isValidId(reportId);
+      allow list: if true;
+
+      // Only verified signed-in users can create reports.
+      // Citizen submissions must start as 'New', bind reporterId to auth.uid,
+      // and cannot preset admin-only or rating fields.
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().createdAt == request.time
+        && !('assignedTeam' in incoming())
+        && !('handlingNote' in incoming())
+        && !('rating' in incoming())
+        && !('feedback' in incoming())
+        && (
+          (!isSampleId(reportId)
+            && incoming().reporterId == request.auth.uid
+            && incoming().status == 'New')
+          || (isSampleId(reportId)
+            && incoming().reporterId == 'sample-seed'
+            && !exists(/databases/$(database)/documents/reports/$(reportId)))
+        );
+
+      // Action-based update rules wrapped by isValidReport
+      allow update: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().reporterId == existing().reporterId
+        && incoming().reporterName == existing().reporterName
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: Reporter edits own report while status is 'New'
+          (existing().reporterId == request.auth.uid
+            && existing().status == 'New'
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'animalType',
+              'anomalyType',
+              'description',
+              'photo',
+              'address',
+              'lat',
+              'lng',
+              'urgency'
+            ]))
+          ||
+          // Action 2: Reporter rates and adds feedback to own 'Resolved' report
+          (existing().reporterId == request.auth.uid
+            && existing().status == 'Resolved'
+            && incoming().status == existing().status
+            && 'rating' in incoming()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'rating',
+              'feedback'
+            ]))
+          ||
+          // Action 3: Admin updates status, assignedTeam, and handlingNote
+          (isAdmin()
+            && (incoming().status == existing().status
+              || incoming().status in ['Assigned', 'In progress', 'Resolved'])
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'assignedTeam',
+              'handlingNote'
+            ]))
+        );
+
+      // Only the reporter can delete their own report, and only while status is 'New'
+      allow delete: if isVerifiedUser()
+        && isValidId(reportId)
+        && existing().reporterId == request.auth.uid
+        && existing().status == 'New';
+    }
+  }
+}

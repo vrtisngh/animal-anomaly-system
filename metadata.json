@@ -1,0 +1,6 @@
+{
+  "name": "AAS – Animal Anomaly Reporting",
+  "description": "Find and inspect nearby citizen reports of injured, sick, trapped, abandoned, or dead animals on an interactive map.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
