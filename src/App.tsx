@@ -1039,6 +1039,7 @@ export default function App() {
                       <ReportFormPanel
                         mode={formMode}
                         initialReport={editingReport}
+                        existingReports={allReports}
                         pickedLocation={pickedLocation}
                         onUseCurrentLocation={handleUseCurrentLocationForForm}
                         isLocating={isLocatingForForm}

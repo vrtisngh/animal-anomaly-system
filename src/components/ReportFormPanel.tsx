@@ -1,5 +1,6 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Camera,
   Loader2,
   LocateFixed,
@@ -12,19 +13,33 @@ import {
   AnomalyType,
   AnimalReport,
   GeoPoint,
+  NearbyReport,
   REPORT_LIMITS,
   ReportFormPayload,
+  STATUS_STYLES,
   URGENCY_LEVELS,
   URGENCY_STYLES,
   UrgencyLevel,
 } from '../types/report';
-import { formatCoordinates } from '../utils/geo';
+import {
+  calculateDistanceMeters,
+  formatCoordinates,
+  formatDistanceMeters,
+} from '../utils/geo';
 import { resizeImageToJpegDataUrl } from '../utils/image';
 import { AnimalIcon } from './AnimalIcon';
+
+const DUPLICATE_CHECK_RADIUS_METERS = 100;
+
+interface PendingDuplicateWarning {
+  payload: ReportFormPayload;
+  matches: NearbyReport[];
+}
 
 interface ReportFormPanelProps {
   mode: 'create' | 'edit';
   initialReport?: AnimalReport | null;
+  existingReports: AnimalReport[];
   pickedLocation: GeoPoint | null;
   onUseCurrentLocation: () => void;
   isLocating: boolean;
@@ -35,6 +50,7 @@ interface ReportFormPanelProps {
 export function ReportFormPanel({
   mode,
   initialReport,
+  existingReports,
   pickedLocation,
   onUseCurrentLocation,
   isLocating,
@@ -70,6 +86,8 @@ export function ReportFormPanel({
   const [isResizingPhoto, setIsResizingPhoto] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pendingDuplicate, setPendingDuplicate] =
+    useState<PendingDuplicateWarning | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -94,7 +112,19 @@ export function ReportFormPanel({
       setPhoto('');
     }
     setErrorMessage(null);
+    setPendingDuplicate(null);
   }, [isEditing, initialReport]);
+
+  useEffect(() => {
+    if (!pendingDuplicate) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSubmitting) {
+        setPendingDuplicate(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pendingDuplicate, isSubmitting]);
 
   const effectiveAnimalType =
     selectedAnimalOption === 'Other' && customAnimalType.trim()
@@ -172,22 +202,63 @@ export function ReportFormPanel({
       return;
     }
 
+    const payload: ReportFormPayload = {
+      title: finalTitle.slice(0, REPORT_LIMITS.titleMax),
+      animalType: animalValue.slice(0, REPORT_LIMITS.animalTypeMax),
+      anomalyType,
+      urgency,
+      description: trimmedDescription,
+      photo,
+      address:
+        address.trim() ||
+        `Near ${formatCoordinates(pickedLocation.lat, pickedLocation.lng)}`,
+      lat: pickedLocation.lat,
+      lng: pickedLocation.lng,
+    };
+
+    const normalizedType = animalValue.toLowerCase();
+    const nearbyMatches: NearbyReport[] = existingReports
+      .filter((report) => {
+        if (isEditing && initialReport && report.id === initialReport.id) {
+          return false;
+        }
+        if (report.status === 'Resolved') {
+          return false;
+        }
+        if (report.animalType.trim().toLowerCase() !== normalizedType) {
+          return false;
+        }
+        const dist = calculateDistanceMeters(pickedLocation, {
+          lat: report.lat,
+          lng: report.lng,
+        });
+        return dist <= DUPLICATE_CHECK_RADIUS_METERS;
+      })
+      .map((report) => ({
+        ...report,
+        distanceMeters: calculateDistanceMeters(pickedLocation, {
+          lat: report.lat,
+          lng: report.lng,
+        }),
+      }))
+      .sort((a, b) => a.distanceMeters - b.distanceMeters);
+
+    if (nearbyMatches.length > 0) {
+      setPendingDuplicate({ payload, matches: nearbyMatches });
+      return;
+    }
+
+    await performSubmit(payload);
+  };
+
+  const performSubmit = async (payload: ReportFormPayload) => {
+    setErrorMessage(null);
     setIsSubmitting(true);
     try {
-      await onSubmit({
-        title: finalTitle.slice(0, REPORT_LIMITS.titleMax),
-        animalType: animalValue.slice(0, REPORT_LIMITS.animalTypeMax),
-        anomalyType,
-        urgency,
-        description: trimmedDescription,
-        photo,
-        address:
-          address.trim() ||
-          `Near ${formatCoordinates(pickedLocation.lat, pickedLocation.lng)}`,
-        lat: pickedLocation.lat,
-        lng: pickedLocation.lng,
-      });
+      await onSubmit(payload);
+      setPendingDuplicate(null);
     } catch (error) {
+      setPendingDuplicate(null);
       setErrorMessage(
         error instanceof Error
           ? error.message
@@ -512,6 +583,105 @@ export function ReportFormPanel({
           </span>
         </button>
       </div>
+
+      {/* Duplicate warning dialog */}
+      {pendingDuplicate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="duplicate-warning-title"
+        >
+          <div
+            className="aas-backdrop-enter absolute inset-0 bg-[#18281f]/50 backdrop-blur-[2px]"
+            onClick={() => {
+              if (!isSubmitting) setPendingDuplicate(null);
+            }}
+            aria-hidden="true"
+          />
+
+          <div className="aas-modal-enter aas-card-shadow relative z-10 w-full max-w-md rounded-3xl border border-[#e8d29e] bg-[#fffdf8] p-6">
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fbf2dc] text-[#b46d0c]">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3
+                  id="duplicate-warning-title"
+                  className="font-display text-lg font-semibold leading-snug text-[#1f241f]"
+                >
+                  Possible duplicate nearby
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-[#4e564d]">
+                  {pendingDuplicate.matches.length === 1
+                    ? `An unresolved ${pendingDuplicate.payload.animalType} report already exists within 100 m:`
+                    : `${pendingDuplicate.matches.length} unresolved ${pendingDuplicate.payload.animalType} reports already exist within 100 m:`}
+                </p>
+              </div>
+            </div>
+
+            <ul
+              className="mt-4 max-h-52 space-y-2 overflow-y-auto"
+              role="list"
+            >
+              {pendingDuplicate.matches.map((match) => {
+                const statusStyle = STATUS_STYLES[match.status];
+                return (
+                  <li
+                    key={match.id}
+                    className="flex items-center gap-3 rounded-2xl border border-[#ebe1cf] bg-[#faf5ec] px-3.5 py-2.5"
+                  >
+                    <AnimalIcon animalType={match.animalType} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-bold text-[#1f241f]">
+                        {match.title}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5a6158] tabular-nums">
+                        <span className="inline-flex items-center gap-1 font-bold">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: statusStyle.color }}
+                            aria-hidden="true"
+                          />
+                          <span className={statusStyle.textClass}>
+                            {match.status}
+                          </span>
+                        </span>
+                        <span className="text-[#c5b69d]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span>{formatDistanceMeters(match.distanceMeters)} away</span>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPendingDuplicate(null)}
+                disabled={isSubmitting}
+                className="inline-flex min-h-[46px] items-center justify-center rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#3f463d] transition-colors hover:bg-[#f2eadc] disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void performSubmit(pendingDuplicate.payload)}
+                disabled={isSubmitting}
+                className="aas-coral-shadow inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl bg-[#e4654b] px-4 py-2 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#cf5238] disabled:cursor-wait disabled:opacity-75"
+              >
+                {isSubmitting && (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                )}
+                <span>{isSubmitting ? 'Submitting…' : 'Submit anyway'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 }
