@@ -24,6 +24,7 @@ import {
   formatDistanceMeters,
   formatRelativeTime,
 } from '../utils/geo';
+import { AnimalIcon } from './AnimalIcon';
 
 interface ReportDetailContentProps {
   report: NearbyReport;
@@ -132,42 +133,45 @@ export function ReportDetailContent({
   const displayedStars = hoverRating || ratingValue;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <div className="mb-2 flex flex-wrap items-center gap-2 text-sm font-medium">
-          <span
-            className="h-2.5 w-2.5 shrink-0 rounded-full"
-            style={{ backgroundColor: statusStyle.color }}
-            aria-hidden="true"
-          />
-          <span className={statusStyle.textClass}>{report.status}</span>
-          {showDistance && (
-            <>
-              <span className="text-[#8a9692]" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-[#53615d] tabular-nums">
-                {formatDistanceMeters(report.distanceMeters)} away
-              </span>
-            </>
-          )}
-          {report.assignedTeam && (
-            <>
-              <span className="text-[#8a9692]" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-[#2d3c37]">{report.assignedTeam}</span>
-            </>
-          )}
-        </div>
+    <div className="aas-panel-enter flex flex-col gap-5">
+      <div className="flex items-start gap-3.5">
+        <AnimalIcon animalType={report.animalType} size="lg" />
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-bold">
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: statusStyle.color }}
+              aria-hidden="true"
+            />
+            <span className={statusStyle.textClass}>{report.status}</span>
+            {showDistance && (
+              <>
+                <span className="text-[#c5b69d]" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-[#5a6158] tabular-nums">
+                  {formatDistanceMeters(report.distanceMeters)} away
+                </span>
+              </>
+            )}
+            {report.assignedTeam && (
+              <>
+                <span className="text-[#c5b69d]" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-[#1c4a38]">{report.assignedTeam}</span>
+              </>
+            )}
+          </div>
 
-        <h2 className="font-display text-xl font-bold leading-snug tracking-tight text-[#14201c] [text-wrap:balance] sm:text-2xl">
-          {report.title}
-        </h2>
+          <h2 className="font-display text-xl font-semibold leading-snug text-[#1f241f] [text-wrap:balance] sm:text-2xl">
+            {report.title}
+          </h2>
+        </div>
       </div>
 
       {report.photo && (
-        <div className="overflow-hidden rounded-xl border border-[#e2e7e5] bg-[#f4f6f5]">
+        <div className="overflow-hidden rounded-2xl border border-[#e6dac4] bg-[#f4ede0]">
           <img
             src={report.photo}
             alt={report.title}
@@ -176,24 +180,24 @@ export function ReportDetailContent({
         </div>
       )}
 
-      <dl className="grid grid-cols-2 gap-x-5 gap-y-4 border-y border-[#e2e7e5] py-4 text-sm">
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-4 rounded-2xl bg-[#f5eee1] p-4 text-sm">
         <div>
-          <dt className="text-xs font-medium text-[#5e6c67]">Animal type</dt>
-          <dd className="mt-0.5 font-semibold text-[#14201c]">
+          <dt className="text-xs font-semibold text-[#6a685b]">Animal type</dt>
+          <dd className="mt-0.5 font-bold text-[#1f241f]">
             {report.animalType}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-[#5e6c67]">Anomaly type</dt>
-          <dd className="mt-0.5 font-semibold text-[#14201c]">
+          <dt className="text-xs font-semibold text-[#6a685b]">Anomaly type</dt>
+          <dd className="mt-0.5 font-bold text-[#1f241f]">
             {report.anomalyType}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-[#5e6c67]">Urgency</dt>
-          <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-[#14201c]">
+          <dt className="text-xs font-semibold text-[#6a685b]">Urgency</dt>
+          <dd className="mt-0.5 flex items-center gap-1.5 font-bold text-[#1f241f]">
             <span
-              className="h-2 w-2 shrink-0 rounded-full"
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: urgencyStyle.color }}
               aria-hidden="true"
             />
@@ -201,21 +205,21 @@ export function ReportDetailContent({
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-[#5e6c67]">Status</dt>
-          <dd className="mt-0.5 flex items-center gap-1.5 font-semibold text-[#14201c]">
+          <dt className="text-xs font-semibold text-[#6a685b]">Status</dt>
+          <dd className="mt-0.5 flex items-center gap-1.5 font-bold text-[#1f241f]">
             <span
-              className="h-2 w-2 shrink-0 rounded-full"
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: statusStyle.color }}
               aria-hidden="true"
             />
             {report.status}
           </dd>
         </div>
-        <div className="col-span-2">
-          <dt className="text-xs font-medium text-[#5e6c67]">
-            {showDistance ? 'Distance' : 'Assigned team'}
+        <div className="col-span-2 border-t border-[#e5d9c4] pt-3">
+          <dt className="text-xs font-semibold text-[#6a685b]">
+            {showDistance ? 'Distance from you' : 'Assigned team'}
           </dt>
-          <dd className="mt-0.5 font-semibold text-[#14201c] tabular-nums">
+          <dd className="mt-0.5 font-bold text-[#1c4a38] tabular-nums">
             {showDistance
               ? formatDistanceMeters(report.distanceMeters)
               : report.assignedTeam || 'Unassigned'}
@@ -224,47 +228,47 @@ export function ReportDetailContent({
       </dl>
 
       <div>
-        <h3 className="text-xs font-medium text-[#5e6c67]">Description</h3>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-[#22312c]">
+        <h3 className="text-xs font-bold text-[#6a685b]">Description</h3>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-[#2c312b]">
           {report.description}
         </p>
       </div>
 
-      {/* Admin handling info (shown when assigned or note added) */}
+      {/* Admin handling info */}
       {(report.assignedTeam || report.handlingNote) && (
-        <div className="rounded-xl border border-[#dce4e1] bg-[#f6f9f8] p-3.5 text-sm">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0f5c4e]">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="rounded-2xl border border-[#cde0d4] bg-[#e8f2ec] p-4 text-sm">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#1c4a38]">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>Rescue handling update</span>
           </div>
           {report.assignedTeam && (
-            <p className="mt-1.5 text-xs font-medium text-[#2d3c37]">
+            <p className="mt-1.5 text-xs font-semibold text-[#2d4a3d]">
               Assigned team:{' '}
-              <span className="font-semibold text-[#14201c]">
+              <span className="font-bold text-[#1c4a38]">
                 {report.assignedTeam}
               </span>
             </p>
           )}
           {report.handlingNote && (
-            <p className="mt-1.5 leading-relaxed text-[#22312c]">
+            <p className="mt-1.5 leading-relaxed text-[#22352c]">
               {report.handlingNote}
             </p>
           )}
         </div>
       )}
 
-      <div className="space-y-3 border-t border-[#e2e7e5] pt-4 text-sm">
+      <div className="space-y-3 border-t border-[#ece2d1] pt-4 text-sm">
         <div className="flex items-start gap-2.5">
           <MapPin
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#5e6c67]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#1c4a38]"
             aria-hidden="true"
           />
           <div>
-            <div className="text-xs font-medium text-[#5e6c67]">Address</div>
-            <div className="mt-0.5 leading-snug text-[#14201c]">
+            <div className="text-xs font-semibold text-[#6a685b]">Address</div>
+            <div className="mt-0.5 leading-snug text-[#1f241f]">
               {report.address}
             </div>
-            <div className="mt-1 font-mono text-xs text-[#64736e] tabular-nums">
+            <div className="mt-1 font-mono text-xs text-[#6d6d62] tabular-nums">
               {formatCoordinates(report.lat, report.lng)}
             </div>
           </div>
@@ -272,19 +276,19 @@ export function ReportDetailContent({
 
         <div className="flex items-start gap-2.5">
           <Clock
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#5e6c67]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#1c4a38]"
             aria-hidden="true"
           />
           <div>
-            <div className="text-xs font-medium text-[#5e6c67]">
+            <div className="text-xs font-semibold text-[#6a685b]">
               Reported time
             </div>
-            <div className="mt-0.5 text-[#14201c]">
+            <div className="mt-0.5 text-[#1f241f]">
               {formatRelativeTime(report.createdAt)}
-              <span className="mx-1.5 text-[#8a9692]" aria-hidden="true">
+              <span className="mx-1.5 text-[#c5b69d]" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[#53615d]">
+              <span className="text-[#5a6158]">
                 {formatAbsoluteTime(report.createdAt)}
               </span>
             </div>
@@ -293,33 +297,35 @@ export function ReportDetailContent({
 
         <div className="flex items-start gap-2.5">
           <UserIcon
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#5e6c67]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#1c4a38]"
             aria-hidden="true"
           />
           <div>
-            <div className="text-xs font-medium text-[#5e6c67]">
+            <div className="text-xs font-semibold text-[#6a685b]">
               Reported by
             </div>
-            <div className="mt-0.5 text-[#14201c]">{report.reporterName}</div>
+            <div className="mt-0.5 font-semibold text-[#1f241f]">
+              {report.reporterName}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Handling rating (editable by reporter when Resolved, read-only for others) */}
+      {/* Handling rating */}
       {canRate ? (
         <form
           onSubmit={handleRatingSubmit}
-          className="rounded-xl border border-[#d6e2de] bg-[#f6f9f8] p-4"
+          className="rounded-2xl border border-[#e8d9b5] bg-[#fbf3e1] p-4"
         >
-          <h3 className="text-sm font-semibold text-[#14201c]">
+          <h3 className="font-display text-base font-semibold text-[#1f241f]">
             {report.rating ? 'Update your rating' : 'Rate the handling'}
           </h3>
-          <p className="mt-0.5 text-xs text-[#53615d]">
-            Share how this resolved report was handled (1–5 stars).
+          <p className="mt-0.5 text-xs text-[#5d5948]">
+            Share how this resolved rescue was handled (1–5 stars).
           </p>
 
           <div
-            className="mt-2.5 flex items-center gap-1"
+            className="mt-2.5 flex items-center gap-0.5"
             role="radiogroup"
             aria-label="Rate handling from 1 to 5 stars"
             onMouseLeave={() => setHoverRating(0)}
@@ -335,20 +341,20 @@ export function ReportDetailContent({
                   aria-label={`Rate ${star} ${star === 1 ? 'star' : 'stars'}`}
                   onClick={() => setRatingValue(star)}
                   onMouseEnter={() => setHoverRating(star)}
-                  className="flex h-11 w-11 items-center justify-center rounded-lg transition-colors hover:bg-[#e6efec]"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 hover:scale-110 hover:bg-[#f2e5c6]"
                 >
                   <Star
                     className={`h-6 w-6 transition-colors ${
                       filled
-                        ? 'fill-[#c88a12] text-[#c88a12]'
-                        : 'fill-transparent text-[#8b9893]'
+                        ? 'fill-[#dc9221] text-[#dc9221]'
+                        : 'fill-transparent text-[#a3977c]'
                     }`}
                   />
                 </button>
               );
             })}
             {ratingValue > 0 && (
-              <span className="ml-1.5 text-xs font-semibold text-[#2d3c37] tabular-nums">
+              <span className="ml-2 text-xs font-extrabold text-[#1f241f] tabular-nums">
                 {ratingValue} / 5
               </span>
             )}
@@ -358,11 +364,11 @@ export function ReportDetailContent({
             <div className="flex items-center justify-between">
               <label
                 htmlFor={`feedback-${report.id}`}
-                className="text-xs font-medium text-[#2d3c37]"
+                className="text-xs font-bold text-[#3a362b]"
               >
-                Feedback <span className="text-[#6a7773]">(optional)</span>
+                Feedback <span className="font-normal text-[#746d5b]">(optional)</span>
               </label>
-              <span className="text-xs text-[#64736e] tabular-nums">
+              <span className="text-xs text-[#6e6754] tabular-nums">
                 {feedbackValue.length}/{REPORT_LIMITS.feedbackMax}
               </span>
             </div>
@@ -373,16 +379,16 @@ export function ReportDetailContent({
               value={feedbackValue}
               onChange={(e) => setFeedbackValue(e.target.value)}
               placeholder="Share a quick note about the response…"
-              className="mt-1.5 w-full resize-none rounded-lg border border-[#cfd8d5] bg-white px-3 py-2 text-sm text-[#14201c] placeholder:text-[#7b8883] focus:border-[#0f5c4e] focus:outline-none focus:ring-2 focus:ring-[#0f5c4e]/15"
+              className="mt-1.5 w-full resize-none rounded-xl border border-[#dfd1ae] bg-[#fffdf8] px-3 py-2 text-sm text-[#1f241f] placeholder:text-[#8c8573] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
             />
           </div>
 
           {ratingMessage && (
             <p
-              className={`mt-2 text-xs font-medium ${
+              className={`mt-2 text-xs font-bold ${
                 ratingMessage.tone === 'error'
-                  ? 'text-[#a3271f]'
-                  : 'text-[#175c3e]'
+                  ? 'text-[#b53728]'
+                  : 'text-[#1c593f]'
               }`}
             >
               {ratingMessage.text}
@@ -392,7 +398,7 @@ export function ReportDetailContent({
           <button
             type="submit"
             disabled={isSavingRating || ratingValue < 1}
-            className="mt-3 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#0f5c4e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0c4a3f] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1c4a38] px-4 py-2 text-sm font-bold text-[#faf5ec] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#15392b] disabled:cursor-not-allowed disabled:opacity-55"
           >
             {isSavingRating && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -409,9 +415,9 @@ export function ReportDetailContent({
       ) : (
         report.status === 'Resolved' &&
         report.rating !== null && (
-          <div className="rounded-xl border border-[#e2e7e5] bg-[#f8fafa] p-3.5 text-sm">
+          <div className="rounded-2xl border border-[#e8d9b5] bg-[#fbf3e1] p-4 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#5e6c67]">
+              <span className="text-xs font-bold text-[#5d5948]">
                 Reporter rating
               </span>
               <div
@@ -423,19 +429,19 @@ export function ReportDetailContent({
                     key={star}
                     className={`h-4 w-4 ${
                       star <= (report.rating ?? 0)
-                        ? 'fill-[#c88a12] text-[#c88a12]'
-                        : 'fill-transparent text-[#c1cac7]'
+                        ? 'fill-[#dc9221] text-[#dc9221]'
+                        : 'fill-transparent text-[#cbbd9d]'
                     }`}
                     aria-hidden="true"
                   />
                 ))}
-                <span className="ml-1.5 text-xs font-semibold text-[#14201c] tabular-nums">
+                <span className="ml-1.5 text-xs font-extrabold text-[#1f241f] tabular-nums">
                   {report.rating}/5
                 </span>
               </div>
             </div>
             {report.feedback && (
-              <p className="mt-2 leading-relaxed text-[#22312c]">
+              <p className="mt-2 leading-relaxed text-[#2c312b]">
                 {report.feedback}
               </p>
             )}
@@ -443,24 +449,24 @@ export function ReportDetailContent({
         )
       )}
 
-      {/* Primary navigation & map actions */}
+      {/* Primary actions */}
       <div className="flex flex-col gap-2.5 pt-1">
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <a
             href={directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#0f5c4e] px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0c4a3f] active:scale-[0.99] whitespace-nowrap"
+            className="aas-coral-shadow inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl bg-[#e4654b] px-3 py-2.5 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#cf5238] active:scale-[0.98] whitespace-nowrap"
           >
             <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Navigate</span>
-            <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />
+            <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-85" aria-hidden="true" />
           </a>
 
           <button
             type="button"
             onClick={onFocusOnMap}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#cfd8d5] bg-white px-3 py-2.5 text-sm font-semibold text-[#14201c] transition-colors hover:bg-[#f2f5f4] active:scale-[0.99] whitespace-nowrap"
+            className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-[#d6c9b2] bg-[#fffdf8] px-3 py-2.5 text-sm font-bold text-[#1c4a38] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#e4eee8] active:scale-[0.98] whitespace-nowrap"
           >
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Show on map</span>
@@ -468,11 +474,11 @@ export function ReportDetailContent({
         </div>
 
         {canManage && !confirmingDelete && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={onEdit}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#cfd8d5] bg-white px-4 py-2 text-sm font-semibold text-[#14201c] transition-colors hover:bg-[#f2f5f4]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#1f241f] transition-colors hover:bg-[#f2eadc]"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
               <span>Edit</span>
@@ -480,7 +486,7 @@ export function ReportDetailContent({
             <button
               type="button"
               onClick={() => setConfirmingDelete(true)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#e6c9c6] bg-white px-4 py-2 text-sm font-semibold text-[#a3271f] transition-colors hover:bg-[#fcf2f1]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-[#ecc4bc] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#b53728] transition-colors hover:bg-[#fbe9e4]"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               <span>Delete</span>
@@ -489,19 +495,19 @@ export function ReportDetailContent({
         )}
 
         {canManage && confirmingDelete && (
-          <div className="rounded-xl border border-[#e6c9c6] bg-[#fcf2f1] p-3">
-            <p className="text-xs font-medium text-[#75201a]">
+          <div className="rounded-2xl border border-[#ecc4bc] bg-[#fbe9e4] p-3.5">
+            <p className="text-xs font-bold text-[#8a281c]">
               Delete this report permanently?
             </p>
             {deleteError && (
-              <p className="mt-1.5 text-xs text-[#a3271f]">{deleteError}</p>
+              <p className="mt-1.5 text-xs text-[#b53728]">{deleteError}</p>
             )}
             <div className="mt-2.5 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmingDelete(false)}
                 disabled={isDeleting}
-                className="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-[#d5ddda] bg-white px-3 text-xs font-semibold text-[#2d3c37] transition-colors hover:bg-[#f2f5f4] disabled:opacity-60"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-[#dfd2bc] bg-[#fffdf8] px-3 text-xs font-bold text-[#1f241f] transition-colors hover:bg-[#f2eadc] disabled:opacity-60"
               >
                 Cancel
               </button>
@@ -509,7 +515,7 @@ export function ReportDetailContent({
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={isDeleting}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#b32f26] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#96251d] disabled:cursor-wait disabled:opacity-75"
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#b53728] px-3 text-xs font-bold text-white transition-colors hover:bg-[#962a1d] disabled:cursor-wait disabled:opacity-75"
               >
                 {isDeleting && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -521,7 +527,7 @@ export function ReportDetailContent({
         )}
 
         {isOwnerLocked && (
-          <p className="text-center text-xs text-[#5e6c67]">
+          <p className="text-center text-xs text-[#6a685b]">
             Editing and deleting are only available while status is New.
           </p>
         )}

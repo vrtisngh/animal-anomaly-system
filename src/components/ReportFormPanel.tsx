@@ -20,6 +20,7 @@ import {
 } from '../types/report';
 import { formatCoordinates } from '../utils/geo';
 import { resizeImageToJpegDataUrl } from '../utils/image';
+import { AnimalIcon } from './AnimalIcon';
 
 interface ReportFormPanelProps {
   mode: 'create' | 'edit';
@@ -198,23 +199,27 @@ export function ReportFormPanel({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      className="aas-panel-enter flex flex-col gap-4"
+      noValidate
+    >
       {/* Location picker summary */}
-      <div className="rounded-xl border border-[#d6e1de] bg-[#f4f8f7] p-3">
+      <div className="rounded-2xl border border-[#d4e0d8] bg-[#eaf3ed] p-3.5">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2.5">
             <MapPin
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5c4e]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#e4654b]"
               aria-hidden="true"
             />
             <div>
-              <div className="text-xs font-semibold text-[#14201c]">
+              <div className="text-xs font-bold text-[#1c4a38]">
                 {pickedLocation ? 'Selected location' : 'Choose a location'}
               </div>
-              <div className="mt-0.5 font-mono text-xs text-[#4a5c56] tabular-nums">
+              <div className="mt-0.5 font-mono text-xs text-[#3b5748] tabular-nums">
                 {pickedLocation
                   ? formatCoordinates(pickedLocation.lat, pickedLocation.lng)
-                  : 'Tap anywhere on the map to place pin'}
+                  : 'Tap anywhere on the map to drop pin'}
               </div>
             </div>
           </div>
@@ -223,7 +228,7 @@ export function ReportFormPanel({
             type="button"
             onClick={onUseCurrentLocation}
             disabled={isLocating}
-            className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-[#c6d4d0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0f5c4e] transition-colors hover:bg-[#eaf2f0] disabled:opacity-70 whitespace-nowrap"
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-[#c3d5c9] bg-[#fffdf8] px-3 py-1.5 text-xs font-bold text-[#1c4a38] transition-all duration-150 hover:bg-[#dceae1] disabled:opacity-70 whitespace-nowrap"
           >
             {isLocating ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -235,26 +240,32 @@ export function ReportFormPanel({
         </div>
       </div>
 
-      {/* Animal type */}
-      <div>
-        <label
-          htmlFor="report-animal-type"
-          className="block text-xs font-semibold text-[#2d3c37]"
-        >
+      {/* Animal type picker with playful icons */}
+      <fieldset>
+        <legend className="text-xs font-bold text-[#3c433b]">
           Animal type
-        </label>
-        <select
-          id="report-animal-type"
-          value={selectedAnimalOption}
-          onChange={(e) => setSelectedAnimalOption(e.target.value)}
-          className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#cfd8d5] bg-white px-3 text-sm text-[#14201c] focus:border-[#0f5c4e] focus:outline-none focus:ring-2 focus:ring-[#0f5c4e]/15"
-        >
-          {ANIMAL_TYPE_OPTIONS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
+        </legend>
+        <div className="mt-1.5 grid grid-cols-4 gap-2">
+          {ANIMAL_TYPE_OPTIONS.map((option) => {
+            const active = selectedAnimalOption === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                onClick={() => setSelectedAnimalOption(option)}
+                aria-pressed={active}
+                className={`flex min-h-[70px] flex-col items-center justify-center gap-1 rounded-2xl border p-2 text-xs font-bold transition-all duration-150 active:scale-[0.97] ${
+                  active
+                    ? 'border-[#1c4a38] bg-[#e4eee8] text-[#1c4a38] shadow-xs'
+                    : 'border-[#e6dac4] bg-[#fffdf8] text-[#4c534a] hover:border-[#cfc0a6] hover:bg-[#f7f0e3]'
+                }`}
+              >
+                <AnimalIcon animalType={option} size="xs" />
+                <span className="truncate">{option}</span>
+              </button>
+            );
+          })}
+        </div>
 
         {selectedAnimalOption === 'Other' && (
           <input
@@ -263,15 +274,15 @@ export function ReportFormPanel({
             onChange={(e) => setCustomAnimalType(e.target.value)}
             maxLength={REPORT_LIMITS.animalTypeMax}
             placeholder="Specify animal (e.g., Fox, Duck, Hedgehog)"
-            className="mt-2 min-h-[44px] w-full rounded-xl border border-[#cfd8d5] bg-white px-3 text-sm text-[#14201c] placeholder:text-[#7b8883] focus:border-[#0f5c4e] focus:outline-none focus:ring-2 focus:ring-[#0f5c4e]/15"
+            className="mt-2.5 min-h-[46px] w-full rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 text-sm text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
           />
         )}
-      </div>
+      </fieldset>
 
       {/* Anomaly type */}
       <fieldset>
-        <legend className="text-xs font-semibold text-[#2d3c37]">
-          Anomaly type
+        <legend className="text-xs font-bold text-[#3c433b]">
+          What happened?
         </legend>
         <div className="mt-1.5 grid grid-cols-3 gap-1.5">
           {ANOMALY_TYPES.map((type) => {
@@ -282,10 +293,10 @@ export function ReportFormPanel({
                 type="button"
                 onClick={() => setAnomalyType(type)}
                 aria-pressed={active}
-                className={`min-h-[42px] rounded-lg px-2 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`min-h-[42px] rounded-xl px-2 py-2 text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                   active
-                    ? 'bg-[#14201c] text-white'
-                    : 'border border-[#d5ddda] bg-white text-[#2e3d38] hover:bg-[#f0f4f2]'
+                    ? 'bg-[#1c4a38] text-[#faf5ec]'
+                    : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f4ecdf]'
                 }`}
               >
                 {type}
@@ -297,7 +308,7 @@ export function ReportFormPanel({
 
       {/* Urgency */}
       <fieldset>
-        <legend className="text-xs font-semibold text-[#2d3c37]">
+        <legend className="text-xs font-bold text-[#3c433b]">
           Urgency
         </legend>
         <div className="mt-1.5 grid grid-cols-3 gap-1.5">
@@ -310,18 +321,18 @@ export function ReportFormPanel({
                 type="button"
                 onClick={() => setUrgency(level)}
                 aria-pressed={active}
-                className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-bold transition-all duration-150 whitespace-nowrap ${
                   active
-                    ? 'bg-[#14201c] text-white'
-                    : 'border border-[#d5ddda] bg-white text-[#2e3d38] hover:bg-[#f0f4f2]'
+                    ? 'bg-[#1c4a38] text-[#faf5ec]'
+                    : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f4ecdf]'
                 }`}
               >
                 <span
-                  className="h-2 w-2 shrink-0 rounded-full"
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
                   style={{
                     backgroundColor: style.color,
                     boxShadow: active
-                      ? '0 0 0 1.5px rgba(255,255,255,0.8)'
+                      ? '0 0 0 1.5px rgba(250,245,236,0.9)'
                       : 'none',
                   }}
                   aria-hidden="true"
@@ -338,15 +349,15 @@ export function ReportFormPanel({
         <div className="flex items-center justify-between">
           <label
             htmlFor="report-description"
-            className="text-xs font-semibold text-[#2d3c37]"
+            className="text-xs font-bold text-[#3c433b]"
           >
             Description
           </label>
           <span
             className={`text-xs tabular-nums ${
               description.length >= REPORT_LIMITS.descriptionMax
-                ? 'font-semibold text-[#a3271f]'
-                : 'text-[#64736e]'
+                ? 'font-bold text-[#b53728]'
+                : 'text-[#6a685b]'
             }`}
           >
             {description.length}/{REPORT_LIMITS.descriptionMax}
@@ -359,7 +370,7 @@ export function ReportFormPanel({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Describe the animal's condition and nearby landmarks…"
-          className="mt-1.5 w-full resize-none rounded-xl border border-[#cfd8d5] bg-white px-3 py-2.5 text-sm leading-relaxed text-[#14201c] placeholder:text-[#7b8883] focus:border-[#0f5c4e] focus:outline-none focus:ring-2 focus:ring-[#0f5c4e]/15"
+          className="mt-1.5 w-full resize-none rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 py-2.5 text-sm leading-relaxed text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
         />
       </div>
 
@@ -367,9 +378,9 @@ export function ReportFormPanel({
       <div>
         <label
           htmlFor="report-title"
-          className="block text-xs font-semibold text-[#2d3c37]"
+          className="block text-xs font-bold text-[#3c433b]"
         >
-          Title <span className="font-normal text-[#6a7773]">(optional)</span>
+          Title <span className="font-normal text-[#787467]">(optional)</span>
         </label>
         <input
           id="report-title"
@@ -378,7 +389,7 @@ export function ReportFormPanel({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={`${anomalyType} ${effectiveAnimalType.toLowerCase()}`}
-          className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#cfd8d5] bg-white px-3 text-sm text-[#14201c] placeholder:text-[#7b8883] focus:border-[#0f5c4e] focus:outline-none focus:ring-2 focus:ring-[#0f5c4e]/15"
+          className="mt-1.5 min-h-[46px] w-full rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 text-sm text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
         />
       </div>
 
@@ -386,10 +397,10 @@ export function ReportFormPanel({
       <div>
         <label
           htmlFor="report-address"
-          className="block text-xs font-semibold text-[#2d3c37]"
+          className="block text-xs font-bold text-[#3c433b]"
         >
           Address or landmark{' '}
-          <span className="font-normal text-[#6a7773]">(optional)</span>
+          <span className="font-normal text-[#787467]">(optional)</span>
         </label>
         <input
           id="report-address"
@@ -398,14 +409,17 @@ export function ReportFormPanel({
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           placeholder="e.g., Near Main Gate bus stop, Taiwan Blvd"
-          className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#cfd8d5] bg-white px-3 text-sm text-[#14201c] placeholder:text-[#7b8883] focus:border-[#0f5c4e] focus:outline-none focus:ring-2 focus:ring-[#0f5c4e]/15"
+          className="mt-1.5 min-h-[46px] w-full rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 text-sm text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
         />
       </div>
 
       {/* Optional Photo attachment */}
       <div>
-        <span className="block text-xs font-semibold text-[#2d3c37]">
-          Photo <span className="font-normal text-[#6a7773]">(optional, max 800 px wide)</span>
+        <span className="block text-xs font-bold text-[#3c433b]">
+          Photo{' '}
+          <span className="font-normal text-[#787467]">
+            (optional, max 800 px wide)
+          </span>
         </span>
 
         <input
@@ -418,18 +432,20 @@ export function ReportFormPanel({
         />
 
         {photo ? (
-          <div className="mt-1.5 overflow-hidden rounded-xl border border-[#d6dedb] bg-[#f4f6f5]">
+          <div className="mt-1.5 overflow-hidden rounded-2xl border border-[#e2d5be] bg-[#f4ede0]">
             <img
               src={photo}
               alt="Attached animal report preview"
               className="max-h-48 w-full object-cover"
             />
-            <div className="flex items-center justify-between px-3 py-2">
-              <span className="text-xs text-[#53615d]">JPEG ready to save</span>
+            <div className="flex items-center justify-between px-3.5 py-2">
+              <span className="text-xs font-semibold text-[#5a6158]">
+                JPEG ready to save
+              </span>
               <button
                 type="button"
                 onClick={handleRemovePhoto}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-[#a3271f] transition-colors hover:bg-[#faeae8]"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-[#b53728] transition-colors hover:bg-[#fbe9e4]"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Remove</span>
@@ -439,19 +455,19 @@ export function ReportFormPanel({
         ) : (
           <label
             htmlFor="report-photo-input"
-            className="mt-1.5 flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#b9c7c2] bg-[#f7f9f8] px-4 py-3 text-sm font-medium text-[#2f403a] transition-colors hover:border-[#0f5c4e] hover:bg-[#eff5f3]"
+            className="mt-1.5 flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#cfc1a8] bg-[#f6efe3] px-4 py-3 text-sm font-bold text-[#1c4a38] transition-colors hover:border-[#1c4a38] hover:bg-[#e8f0eb]"
           >
             {isResizingPhoto ? (
               <>
                 <Loader2
-                  className="h-4 w-4 animate-spin text-[#0f5c4e]"
+                  className="h-4 w-4 animate-spin text-[#1c4a38]"
                   aria-hidden="true"
                 />
                 <span>Resizing photo…</span>
               </>
             ) : (
               <>
-                <Camera className="h-4 w-4 text-[#0f5c4e]" aria-hidden="true" />
+                <Camera className="h-4 w-4 text-[#e4654b]" aria-hidden="true" />
                 <span>Attach one photo</span>
               </>
             )}
@@ -462,25 +478,25 @@ export function ReportFormPanel({
       {errorMessage && (
         <p
           role="alert"
-          className="rounded-xl border border-[#e6c9c6] bg-[#fcf2f1] px-3 py-2 text-xs font-medium text-[#8f241c]"
+          className="rounded-2xl border border-[#ecc4bc] bg-[#fbe9e4] px-3.5 py-2.5 text-xs font-bold text-[#9a2e22]"
         >
           {errorMessage}
         </p>
       )}
 
-      <div className="flex items-center gap-2 pt-1">
+      <div className="flex items-center gap-2.5 pt-1">
         <button
           type="button"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border border-[#cfd8d5] bg-white px-4 py-2.5 text-sm font-semibold text-[#2d3c37] transition-colors hover:bg-[#f2f5f4] disabled:opacity-60"
+          className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-4 py-2.5 text-sm font-bold text-[#3f463d] transition-colors hover:bg-[#f2eadc] disabled:opacity-60"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSubmitting || isResizingPhoto}
-          className="inline-flex min-h-[46px] flex-[1.6] items-center justify-center gap-2 rounded-xl bg-[#0f5c4e] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0c4a3f] disabled:cursor-wait disabled:opacity-75"
+          className="aas-coral-shadow inline-flex min-h-[48px] flex-[1.6] items-center justify-center gap-2 rounded-2xl bg-[#e4654b] px-5 py-2.5 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#cf5238] active:scale-[0.98] disabled:cursor-wait disabled:opacity-75"
         >
           {isSubmitting && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

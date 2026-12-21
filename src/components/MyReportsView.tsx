@@ -1,6 +1,7 @@
 import { ChevronRight, Plus, Star } from 'lucide-react';
 import { AnimalReport, STATUS_STYLES } from '../types/report';
 import { formatRelativeTime } from '../utils/geo';
+import { AnimalIcon } from './AnimalIcon';
 
 interface MyReportsViewProps {
   reports: AnimalReport[];
@@ -17,17 +18,21 @@ export function MyReportsView({
 }: MyReportsViewProps) {
   if (reports.length === 0) {
     return (
-      <section className="rounded-2xl border border-[#d9e0de] bg-white px-6 py-14 text-center shadow-xs">
-        <h2 className="font-display text-xl font-bold tracking-tight text-[#14201c]">
+      <section className="aas-panel-enter aas-card-shadow rounded-3xl border border-[#e6dac4] bg-[#fffdf8] px-6 py-14 text-center">
+        <div className="mx-auto mb-4 flex justify-center gap-2">
+          <AnimalIcon animalType="Dog" size="md" />
+          <AnimalIcon animalType="Turtle" size="md" />
+        </div>
+        <h2 className="font-display text-2xl font-semibold text-[#1f241f]">
           You haven&apos;t submitted any reports yet
         </h2>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#53615d]">
-          Reports you submit while signed in will appear here with their live status, team updates, and rating option once resolved.
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#5a6158]">
+          Reports you submit while signed in appear here with their live status, team updates, and rating option once resolved.
         </p>
         <button
           type="button"
           onClick={onCreateReport}
-          className="mt-5 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0f5c4e] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0c4a3f]"
+          className="aas-coral-shadow mt-6 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#e4654b] px-6 py-2.5 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#cf5238] active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Report an animal</span>
@@ -39,23 +44,23 @@ export function MyReportsView({
   return (
     <section
       aria-label="My submitted reports"
-      className="overflow-hidden rounded-2xl border border-[#d9e0de] bg-white shadow-xs"
+      className="aas-panel-enter aas-card-shadow overflow-hidden rounded-3xl border border-[#e6dac4] bg-[#fffdf8]"
     >
-      <div className="flex items-center justify-between border-b border-[#e6ebe9] px-4 py-3.5 sm:px-5">
+      <div className="flex items-center justify-between border-b border-[#efe6d6] px-5 py-4">
         <div>
-          <h2 className="font-display text-base font-bold tracking-tight text-[#14201c]">
+          <h2 className="font-display text-lg font-semibold text-[#1f241f]">
             My reports
           </h2>
-          <p className="mt-0.5 text-xs text-[#53615d]">
+          <p className="mt-0.5 text-xs font-medium text-[#5a6158]">
             {reports.length} submitted {reports.length === 1 ? 'report' : 'reports'}
           </p>
         </div>
-        <span className="text-xs font-medium text-[#5e6c67]">
+        <span className="text-xs font-semibold text-[#6a685b]">
           Newest first
         </span>
       </div>
 
-      <ul className="divide-y divide-[#e6ebe9]" role="list">
+      <ul className="divide-y divide-[#efe6d6]" role="list">
         {reports.map((report) => {
           const statusStyle = STATUS_STYLES[report.status];
           const isSelected = report.id === selectedReportId;
@@ -67,50 +72,52 @@ export function MyReportsView({
               <button
                 type="button"
                 onClick={() => onSelectReport(report.id)}
-                className={`flex min-h-[76px] w-full items-center gap-3 px-4 py-4 text-left transition-colors sm:px-5 ${
+                className={`group flex min-h-[80px] w-full items-center gap-3.5 px-4 py-4 text-left transition-all duration-200 sm:px-5 ${
                   isSelected
-                    ? 'bg-[#edf5f3]'
-                    : 'bg-white hover:bg-[#f7f9f8] active:bg-[#eef2f0]'
+                    ? 'bg-[#e6f0ea]'
+                    : 'bg-[#fffdf8] hover:bg-[#f7f0e3] active:bg-[#eee4d3]'
                 }`}
               >
-                <span
-                  className="h-3 w-3 shrink-0 rounded-full"
-                  style={{ backgroundColor: statusStyle.color }}
-                  aria-hidden="true"
+                <AnimalIcon
+                  animalType={report.animalType}
+                  size="md"
+                  className="transition-transform duration-200 group-hover:scale-105"
                 />
 
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[15px] font-semibold leading-snug text-[#14201c]">
+                  <div className="truncate text-[15px] font-bold leading-snug text-[#1f241f]">
                     {report.title}
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-[#53615d]">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-[#5a6158]">
                     <span>{report.anomalyType}</span>
-                    <span className="text-[#99a4a0]" aria-hidden="true">
+                    <span className="text-[#c5b69d]" aria-hidden="true">
                       ·
                     </span>
                     <span>{report.animalType}</span>
-                    <span className="text-[#99a4a0]" aria-hidden="true">
+                    <span className="text-[#c5b69d]" aria-hidden="true">
                       ·
                     </span>
                     <span>{formatRelativeTime(report.createdAt)}</span>
                     {report.assignedTeam && (
                       <>
-                        <span className="text-[#99a4a0]" aria-hidden="true">
+                        <span className="text-[#c5b69d]" aria-hidden="true">
                           ·
                         </span>
-                        <span>{report.assignedTeam}</span>
+                        <span className="font-semibold text-[#1c4a38]">
+                          {report.assignedTeam}
+                        </span>
                       </>
                     )}
                   </div>
                   {canRateNow && (
-                    <div className="mt-1 text-xs font-semibold text-[#0f5c4e]">
+                    <div className="mt-1 text-xs font-bold text-[#e4654b]">
                       Resolved — tap to rate handling
                     </div>
                   )}
                   {report.rating !== null && (
-                    <div className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#53615d]">
+                    <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#5a6158]">
                       <Star
-                        className="h-3.5 w-3.5 fill-[#c88a12] text-[#c88a12]"
+                        className="h-3.5 w-3.5 fill-[#dc9221] text-[#dc9221]"
                         aria-hidden="true"
                       />
                       <span className="tabular-nums">
@@ -121,13 +128,18 @@ export function MyReportsView({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5 pl-2">
-                  <span
-                    className={`text-xs font-semibold whitespace-nowrap sm:text-sm ${statusStyle.textClass}`}
-                  >
-                    {report.status}
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap sm:text-sm">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: statusStyle.color }}
+                      aria-hidden="true"
+                    />
+                    <span className={statusStyle.textClass}>
+                      {report.status}
+                    </span>
                   </span>
                   <ChevronRight
-                    className="h-4 w-4 text-[#7c8a85]"
+                    className="h-4 w-4 text-[#8b877c] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#1c4a38]"
                     aria-hidden="true"
                   />
                 </div>

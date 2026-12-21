@@ -120,11 +120,11 @@ export function ReportsMap({
 
     const circle = L.circle([center.lat, center.lng], {
       radius: SEARCH_RADIUS_METERS,
-      color: '#0f5c4e',
-      weight: 1.75,
-      dashArray: '6 6',
-      fillColor: '#0f5c4e',
-      fillOpacity: 0.06,
+      color: '#1c4a38',
+      weight: 2,
+      dashArray: '7 7',
+      fillColor: '#1c4a38',
+      fillOpacity: 0.07,
       interactive: false,
     }).addTo(centerLayer);
 
@@ -275,7 +275,7 @@ export function ReportsMap({
 
   return (
     <div
-      className={`relative h-full w-full overflow-hidden bg-[#e9eeec] ${
+      className={`relative h-full w-full overflow-hidden bg-[#ebe4d5] ${
         isPickingLocation ? 'aas-map-picking' : ''
       }`}
     >
@@ -286,9 +286,9 @@ export function ReportsMap({
       />
 
       {isPickingLocation && (
-        <div className="pointer-events-none absolute top-3 left-3 right-16 z-[450] flex justify-start sm:justify-center sm:right-3">
-          <div className="rounded-xl border border-[#0f5c4e]/25 bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#0f5c4e] shadow-sm backdrop-blur-sm">
-            Tap the map to place the report pin
+        <div className="pointer-events-none absolute top-3 left-3 right-16 z-[450] flex justify-start sm:right-3 sm:justify-center">
+          <div className="aas-modal-enter rounded-2xl border-2 border-[#e4654b]/35 bg-[#fffdf8]/96 px-4 py-2 text-xs font-bold text-[#1c4a38] shadow-md backdrop-blur-sm">
+            Tap anywhere on the map to drop the coral pin
           </div>
         </div>
       )}
@@ -298,9 +298,9 @@ export function ReportsMap({
         onClick={onRecenter}
         title="Fit 2 km search area"
         aria-label="Fit 2 km search area"
-        className="absolute top-3 right-3 z-[450] flex h-11 w-11 items-center justify-center rounded-xl border border-[#14201c]/14 bg-white/95 text-[#14201c] shadow-sm transition-colors hover:bg-[#f0f4f2] hover:text-[#0f5c4e] active:scale-[0.97]"
+        className="absolute top-3 right-3 z-[450] flex h-11 w-11 items-center justify-center rounded-2xl border border-[#dfd2bc] bg-[#fffdf8]/96 text-[#1c4a38] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#e4eee8] active:scale-[0.96]"
       >
-        <LocateFixed className="h-[19px] w-[19px]" strokeWidth={2} />
+        <LocateFixed className="h-[19px] w-[19px]" strokeWidth={2.2} />
       </button>
     </div>
   );

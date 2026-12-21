@@ -33,21 +33,21 @@ export class ErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-dvh items-center justify-center bg-[#f4f6f5] p-6">
-          <div className="w-full max-w-md rounded-2xl border border-[#dde3e1] bg-white p-6 text-center shadow-sm">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#faf1ef] text-[#a3271f]">
+        <div className="flex min-h-dvh items-center justify-center bg-[#faf5ec] p-6">
+          <div className="aas-card-shadow w-full max-w-md rounded-3xl border border-[#e6dac4] bg-[#fffdf8] p-7 text-center">
+            <div className="mx-auto mb-3 flex h-13 w-13 items-center justify-center rounded-2xl bg-[#fbe9e4] text-[#b53728]">
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h1 className="font-display text-lg font-bold text-[#14201c]">
+            <h1 className="font-display text-xl font-semibold text-[#1f241f]">
               Something went wrong
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#53615d]">
+            <p className="mt-2 text-sm leading-relaxed text-[#5a6158]">
               The app ran into an unexpected issue loading reports. Reload the page to try again.
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0f5c4e] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0c4a3f]"
+              className="mt-5 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#1c4a38] px-5 py-2.5 text-sm font-bold text-[#faf5ec] transition-colors hover:bg-[#15392b]"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span>Reload app</span>

@@ -144,23 +144,23 @@ export interface StatusStyle {
 export const STATUS_STYLES: Record<ReportStatus, StatusStyle> = {
   New: {
     label: 'New',
-    color: '#c8372d',
-    textClass: 'text-[#a3271f]',
+    color: '#d94f3d',
+    textClass: 'text-[#b53728]',
   },
   Assigned: {
     label: 'Assigned',
-    color: '#c26f0d',
-    textClass: 'text-[#8f5006]',
+    color: '#cf7e19',
+    textClass: 'text-[#96580c]',
   },
   'In progress': {
     label: 'In progress',
-    color: '#1e5cb3',
-    textClass: 'text-[#17488e]',
+    color: '#236b9c',
+    textClass: 'text-[#1b547b]',
   },
   Resolved: {
     label: 'Resolved',
-    color: '#1f7a53',
-    textClass: 'text-[#175c3e]',
+    color: '#257352',
+    textClass: 'text-[#1c593f]',
   },
 };
 
@@ -175,17 +175,17 @@ export interface UrgencyStyle {
 export const URGENCY_STYLES: Record<UrgencyLevel, UrgencyStyle> = {
   Low: {
     label: 'Low',
-    color: '#5c706a',
-    textClass: 'text-[#475852]',
+    color: '#6b7e73',
+    textClass: 'text-[#4c5c53]',
   },
   Medium: {
     label: 'Medium',
-    color: '#b86b11',
-    textClass: 'text-[#8c4f08]',
+    color: '#cf7e19',
+    textClass: 'text-[#96580c]',
   },
   High: {
     label: 'High',
-    color: '#c8372d',
-    textClass: 'text-[#a3271f]',
+    color: '#d94f3d',
+    textClass: 'text-[#b53728]',
   },
 };

@@ -9,11 +9,16 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  ClipboardList,
+  Compass,
   Loader2,
   LocateFixed,
   LogIn,
   LogOut,
+  PawPrint,
   Plus,
+  PlusCircle,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { auth, googleProvider, testConnection } from './lib/firebase';
@@ -52,6 +57,10 @@ import { ReportFormPanel } from './components/ReportFormPanel';
 import { SignInPromptModal } from './components/SignInPromptModal';
 import { MyReportsView } from './components/MyReportsView';
 import { AdminDashboardView } from './components/AdminDashboardView';
+import { AnimalIcon } from './components/AnimalIcon';
+
+const HERO_ILLUSTRATION_URL =
+  '/src/assets/images/wildlife_rescue_hero_1797864769902.jpg';
 
 type NoticeTone = 'warning' | 'success' | 'error';
 
@@ -67,6 +76,7 @@ export default function App() {
   const [signInPromptOpen, setSignInPromptOpen] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
   const [pendingOpenReportForm, setPendingOpenReportForm] = useState(false);
+  const [heroImageFailed, setHeroImageFailed] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AppTab>('nearby');
   const [allReports, setAllReports] = useState<AnimalReport[]>([]);
@@ -159,7 +169,6 @@ export default function App() {
     return user.displayName || user.email?.split('@')[0] || 'Signed in';
   }, [user]);
 
-  // All reports enriched with distance from active center
   const allReportsWithDistance = useMemo<NearbyReport[]>(() => {
     return allReports.map((report) => ({
       ...report,
@@ -170,14 +179,12 @@ export default function App() {
     }));
   }, [allReports, center]);
 
-  // Reports within 2 km of active center, sorted nearest to farthest
   const nearbyReports = useMemo<NearbyReport[]>(() => {
     return allReportsWithDistance
       .filter((report) => report.distanceMeters <= SEARCH_RADIUS_METERS)
       .sort((a, b) => a.distanceMeters - b.distanceMeters);
   }, [allReportsWithDistance]);
 
-  // Current user's submitted reports (newest first, across all distances)
   const myReports = useMemo<AnimalReport[]>(() => {
     if (!user) return [];
     return allReports
@@ -288,8 +295,6 @@ export default function App() {
     try {
       await signInWithPopup(auth, googleProvider);
       setSignInPromptOpen(false);
-
-      // Ensure the 8 sample reports are persisted in Firestore after explicit sign-in
       void handleSeedSamples();
 
       if (pendingOpenReportForm) {
@@ -346,16 +351,26 @@ export default function App() {
     openCreateForm();
   }, [user, openCreateForm]);
 
-  const handleTabChange = useCallback((nextTab: AppTab) => {
-    setActiveTab(nextTab);
-    setSelectedReportId(null);
-    setMobileSheetOpen(false);
-    if (nextTab !== 'nearby') {
-      setFormMode(null);
-      setEditingReport(null);
-      setPickedLocation(null);
-    }
-  }, []);
+  const handleTabChange = useCallback(
+    (nextTab: AppTab) => {
+      if (nextTab === 'mine' && !user) {
+        setSignInError(null);
+        setPendingOpenReportForm(false);
+        setSignInPromptOpen(true);
+        return;
+      }
+      setActiveTab(nextTab);
+      setSelectedReportId(null);
+      setMobileSheetOpen(false);
+      if (nextTab !== 'nearby') {
+        setFormMode(null);
+        setEditingReport(null);
+        setPickedLocation(null);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [user]
+  );
 
   const applyFallbackLocation = useCallback((reason: string) => {
     setCenter(PROVIDENCE_UNIVERSITY_LOCATION);
@@ -641,38 +656,103 @@ export default function App() {
         } within 2 km of Providence University, Taichung`;
 
   const noticeStyles: Record<NoticeTone, string> = {
-    warning: 'border-[#e3d2ae] bg-[#faf5e8] text-[#4e3d16]',
-    success: 'border-[#bdd9cf] bg-[#eff7f4] text-[#174f3b]',
-    error: 'border-[#e6c9c6] bg-[#fcf2f1] text-[#75201a]',
+    warning: 'border-[#e8d29e] bg-[#fbf2dc] text-[#594418]',
+    success: 'border-[#c0dacb] bg-[#e6f1ea] text-[#1c4a38]',
+    error: 'border-[#ecc4bc] bg-[#fbe9e4] text-[#8f291c]',
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#f4f6f5] text-[#14201c]">
-      {/* Compact single-row top bar with Sign in / Sign out and user name */}
-      <header className="sticky top-0 z-30 border-b border-[#dde3e1] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:gap-6 sm:px-6 lg:px-8">
-          <h1 className="font-display min-w-0 truncate text-[15px] font-bold tracking-tight text-[#14201c] whitespace-nowrap sm:text-xl">
-            <span className="sm:hidden">AAS Reporting</span>
-            <span className="hidden sm:inline">
-              AAS – Animal Anomaly Reporting
+    <div className="flex min-h-dvh flex-col bg-[#faf5ec] text-[#1f241f]">
+      {/* Warm sticky top bar */}
+      <header className="sticky top-0 z-30 border-b border-[#e6dac4] bg-[#faf5ec]/92 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6 lg:px-8">
+          <button
+            type="button"
+            onClick={() => handleTabChange('nearby')}
+            className="flex min-w-0 items-center gap-2.5 text-left whitespace-nowrap shrink-0"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#1c4a38] text-[#faf5ec] shadow-xs">
+              <PawPrint className="h-4.5 w-4.5 text-[#f4a48f]" aria-hidden="true" />
             </span>
-          </h1>
+            <span className="font-display truncate text-base font-semibold tracking-tight text-[#1c4a38] sm:text-xl">
+              <span className="sm:hidden">AAS Rescue</span>
+              <span className="hidden sm:inline">
+                AAS – Animal Anomaly Reporting
+              </span>
+            </span>
+          </button>
 
+          {/* Desktop navigation tabs */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-1 rounded-2xl bg-[#f1e9da] p-1 md:flex"
+          >
+            <button
+              type="button"
+              onClick={() => handleTabChange('nearby')}
+              aria-current={activeTab === 'nearby' ? 'page' : undefined}
+              className={`min-h-[38px] rounded-xl px-4 text-sm font-bold transition-all duration-200 whitespace-nowrap ${
+                activeTab === 'nearby'
+                  ? 'bg-[#fffdf8] text-[#1c4a38] shadow-xs'
+                  : 'text-[#5b6258] hover:text-[#1c4a38]'
+              }`}
+            >
+              Nearby
+            </button>
+
+            {user && (
+              <button
+                type="button"
+                onClick={() => handleTabChange('mine')}
+                aria-current={activeTab === 'mine' ? 'page' : undefined}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-sm font-bold transition-all duration-200 whitespace-nowrap ${
+                  activeTab === 'mine'
+                    ? 'bg-[#fffdf8] text-[#1c4a38] shadow-xs'
+                    : 'text-[#5b6258] hover:text-[#1c4a38]'
+                }`}
+              >
+                <span>My reports</span>
+                <span className="text-xs text-[#7b786a] tabular-nums">
+                  {myReports.length}
+                </span>
+              </button>
+            )}
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => handleTabChange('admin')}
+                aria-current={activeTab === 'admin' ? 'page' : undefined}
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 text-sm font-bold transition-all duration-200 whitespace-nowrap ${
+                  activeTab === 'admin'
+                    ? 'bg-[#fffdf8] text-[#1c4a38] shadow-xs'
+                    : 'text-[#5b6258] hover:text-[#1c4a38]'
+                }`}
+              >
+                <span>Admin</span>
+                <span className="text-xs text-[#7b786a] tabular-nums">
+                  {allReports.length}
+                </span>
+              </button>
+            )}
+          </nav>
+
+          {/* Right auth zone */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {!authReady ? (
               <div
-                className="h-9 w-20 animate-pulse rounded-lg bg-[#edf1f0]"
+                className="h-9 w-20 animate-pulse rounded-xl bg-[#ede3d2]"
                 aria-hidden="true"
               />
             ) : user ? (
               <>
-                <span className="max-w-[110px] truncate text-xs font-medium text-[#2d3c37] sm:max-w-[200px] sm:text-sm">
+                <span className="max-w-[100px] truncate text-xs font-bold text-[#313a32] sm:max-w-[180px] sm:text-sm">
                   {userDisplayName}
                 </span>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#cfd8d5] bg-white px-3 py-1.5 text-xs font-semibold text-[#14201c] transition-colors hover:bg-[#f2f5f4] sm:px-3.5 sm:text-sm whitespace-nowrap"
+                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3 py-1.5 text-xs font-bold text-[#1c4a38] transition-all duration-150 hover:bg-[#e4eee8] sm:px-3.5 sm:text-sm whitespace-nowrap"
                 >
                   <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                   <span>Sign out</span>
@@ -683,7 +763,7 @@ export default function App() {
                 type="button"
                 onClick={handleSignIn}
                 disabled={isSigningIn}
-                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#cfd8d5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#14201c] transition-colors hover:bg-[#f2f5f4] disabled:cursor-wait disabled:opacity-75 sm:px-4 sm:text-sm whitespace-nowrap"
+                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#1c4a38]/25 bg-[#fffdf8] px-3.5 py-1.5 text-xs font-bold text-[#1c4a38] transition-all duration-150 hover:bg-[#e4eee8] disabled:cursor-wait disabled:opacity-75 sm:px-4 sm:text-sm whitespace-nowrap"
               >
                 {isSigningIn ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin sm:h-4 sm:w-4" aria-hidden="true" />
@@ -697,78 +777,23 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 pt-4 pb-8 sm:gap-5 sm:px-6 sm:pt-5 lg:px-8">
-        {/* Workspace tabs (shown once signed in) */}
-        {user && (
-          <nav
-            aria-label="Workspace sections"
-            className="flex items-center gap-1 border-b border-[#dde3e1]"
-          >
-            <button
-              type="button"
-              onClick={() => handleTabChange('nearby')}
-              aria-current={activeTab === 'nearby' ? 'page' : undefined}
-              className={`min-h-[44px] border-b-2 px-3.5 text-sm font-semibold transition-colors whitespace-nowrap ${
-                activeTab === 'nearby'
-                  ? 'border-[#0f5c4e] text-[#0f5c4e]'
-                  : 'border-transparent text-[#53615d] hover:text-[#14201c]'
-              }`}
-            >
-              Nearby reports
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleTabChange('mine')}
-              aria-current={activeTab === 'mine' ? 'page' : undefined}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 border-b-2 px-3.5 text-sm font-semibold transition-colors whitespace-nowrap ${
-                activeTab === 'mine'
-                  ? 'border-[#0f5c4e] text-[#0f5c4e]'
-                  : 'border-transparent text-[#53615d] hover:text-[#14201c]'
-              }`}
-            >
-              <span>My reports</span>
-              <span className="text-xs text-[#677570] tabular-nums">
-                {myReports.length}
-              </span>
-            </button>
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => handleTabChange('admin')}
-                aria-current={activeTab === 'admin' ? 'page' : undefined}
-                className={`inline-flex min-h-[44px] items-center gap-1.5 border-b-2 px-3.5 text-sm font-semibold transition-colors whitespace-nowrap ${
-                  activeTab === 'admin'
-                    ? 'border-[#0f5c4e] text-[#0f5c4e]'
-                    : 'border-transparent text-[#53615d] hover:text-[#14201c]'
-                }`}
-              >
-                <span>Admin</span>
-                <span className="text-xs text-[#677570] tabular-nums">
-                  {allReports.length}
-                </span>
-              </button>
-            )}
-          </nav>
-        )}
-
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 pt-4 pb-28 sm:gap-6 sm:px-6 sm:pt-6 md:pb-12 lg:px-8">
         {/* Notice banner */}
         {notice && (
           <div
             role="status"
             aria-live="polite"
-            className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${noticeStyles[notice.tone]}`}
+            className={`aas-panel-enter flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-medium ${noticeStyles[notice.tone]}`}
           >
             {notice.tone === 'success' ? (
               <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#1f7a53]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#1c593f]"
                 aria-hidden="true"
               />
             ) : (
               <AlertCircle
                 className={`mt-0.5 h-4 w-4 shrink-0 ${
-                  notice.tone === 'error' ? 'text-[#a3271f]' : 'text-[#9c6a0c]'
+                  notice.tone === 'error' ? 'text-[#b53728]' : 'text-[#96580c]'
                 }`}
                 aria-hidden="true"
               />
@@ -778,7 +803,7 @@ export default function App() {
               type="button"
               onClick={() => setNotice(null)}
               aria-label="Dismiss notice"
-              className="-my-1 -mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-black/5"
+              className="-my-1 -mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-black/5"
             >
               <X className="h-4 w-4" />
             </button>
@@ -788,123 +813,162 @@ export default function App() {
         {/* NEARBY REPORTS TAB */}
         {activeTab === 'nearby' && (
           <>
-            {/* Location summary + primary citizen actions */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-medium text-[#14201c]">
-                  {locationSummary}
-                </p>
-                <p className="mt-0.5 text-xs text-[#53615d]">
-                  Tap any marker or report below to view details. Sample entries are marked (sample).
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center sm:gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleFindNearbyReports}
-                  disabled={isLocating}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[#cfd8d5] bg-white px-3 py-2 text-xs font-semibold text-[#14201c] transition-colors hover:bg-[#f2f5f4] disabled:cursor-wait disabled:opacity-80 sm:min-h-[44px] sm:px-4 sm:text-sm whitespace-nowrap"
-                >
-                  {isLocating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <LocateFixed className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>{isLocating ? 'Locating…' : 'Find nearby reports'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleReportButtonClick}
-                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-[#0f5c4e] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0c4a3f] active:scale-[0.99] sm:min-h-[44px] sm:px-4 sm:text-sm whitespace-nowrap"
-                >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>Report an animal</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Interactive status filter / marker color legend */}
+            {/* Playful Wildlife Rescue Hero Section */}
             {!isPickingLocation && (
-              <div
-                className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-                role="group"
-                aria-label="Filter reports by status"
+              <section
+                aria-label="Welcome hero"
+                className="aas-panel-enter aas-hero-shadow relative overflow-hidden rounded-[28px] bg-[#1c4a38] text-[#faf5ec]"
               >
-                <button
-                  type="button"
-                  onClick={() => handleStatusFilterChange('All')}
-                  aria-pressed={activeStatusFilter === 'All'}
-                  className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
-                    activeStatusFilter === 'All'
-                      ? 'bg-[#14201c] text-white'
-                      : 'border border-[#d8dfdd] bg-white text-[#2e3d38] hover:bg-[#edf1f0]'
-                  }`}
+                <div className="grid items-stretch lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+                  <div className="flex flex-col justify-center gap-4 px-6 py-7 sm:px-9 sm:py-10 lg:px-11">
+                    <div>
+                      <h1 className="font-display text-3xl font-semibold leading-[1.12] tracking-tight text-[#faf5ec] [text-wrap:balance] sm:text-4xl lg:text-[42px]">
+                        Help animals in trouble near you
+                      </h1>
+                      <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-[#dbe7df] sm:text-base">
+                        Spotted an injured, sick, trapped, or abandoned animal? Drop a pin on the map so neighbors and rescue teams can act quickly.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
+                      <button
+                        type="button"
+                        onClick={handleReportButtonClick}
+                        className="aas-coral-shadow inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#e4654b] px-7 py-3 text-base font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#cf5238] active:scale-[0.98] whitespace-nowrap"
+                      >
+                        <Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+                        <span>Report an animal</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleFindNearbyReports}
+                        disabled={isLocating}
+                        className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl border border-[#faf5ec]/30 bg-[#faf5ec]/10 px-5 py-3 text-sm font-bold text-[#faf5ec] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#faf5ec]/20 active:scale-[0.98] disabled:cursor-wait disabled:opacity-80 whitespace-nowrap"
+                      >
+                        {isLocating ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <LocateFixed className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>
+                          {isLocating ? 'Locating…' : 'Find nearby reports'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Generated wildlife rescue artwork */}
+                  <div className="relative hidden overflow-hidden bg-[#173d2e] lg:block">
+                    {!heroImageFailed ? (
+                      <img
+                        src={HERO_ILLUSTRATION_URL}
+                        alt="Playful illustration of a dog, cat, bird, and turtle gathered in a sunlit green park"
+                        referrerPolicy="no-referrer"
+                        onError={() => setHeroImageFailed(true)}
+                        className="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center gap-3 p-8">
+                        <AnimalIcon animalType="Dog" size="lg" />
+                        <AnimalIcon animalType="Cat" size="lg" />
+                        <AnimalIcon animalType="Bird" size="lg" />
+                        <AnimalIcon animalType="Turtle" size="lg" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Area summary + interactive status filter controls */}
+            {!isPickingLocation && (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm font-bold text-[#1f241f]">
+                  {locationSummary}
+                  <span className="ml-2 text-xs font-medium text-[#6a685b]">
+                    · Sample entries end with (sample)
+                  </span>
+                </p>
+
+                <div
+                  className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                  role="group"
+                  aria-label="Filter reports by status"
                 >
-                  <span>All</span>
-                  <span
-                    className={`tabular-nums ${
+                  <button
+                    type="button"
+                    onClick={() => handleStatusFilterChange('All')}
+                    aria-pressed={activeStatusFilter === 'All'}
+                    className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-1.5 text-[13px] font-bold transition-all duration-150 whitespace-nowrap ${
                       activeStatusFilter === 'All'
-                        ? 'text-white/75'
-                        : 'text-[#677570]'
+                        ? 'bg-[#1c4a38] text-[#faf5ec]'
+                        : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f2eadc]'
                     }`}
                   >
-                    {nearbyReports.length}
-                  </span>
-                </button>
-
-                {REPORT_STATUS_ORDER.map((status) => {
-                  const style = STATUS_STYLES[status];
-                  const isActive = activeStatusFilter === status;
-                  const count = statusCounts[status];
-
-                  return (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => handleStatusFilterChange(status)}
-                      aria-pressed={isActive}
-                      className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
-                        isActive
-                          ? 'bg-[#14201c] text-white'
-                          : 'border border-[#d8dfdd] bg-white text-[#2e3d38] hover:bg-[#edf1f0]'
+                    <span>All</span>
+                    <span
+                      className={`tabular-nums ${
+                        activeStatusFilter === 'All'
+                          ? 'text-[#faf5ec]/75'
+                          : 'text-[#787467]'
                       }`}
                     >
-                      <span
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor: style.color,
-                          boxShadow: isActive
-                            ? '0 0 0 1.5px rgba(255,255,255,0.8)'
-                            : 'none',
-                        }}
-                        aria-hidden="true"
-                      />
-                      <span>{status}</span>
-                      <span
-                        className={`tabular-nums ${
-                          isActive ? 'text-white/75' : 'text-[#677570]'
+                      {nearbyReports.length}
+                    </span>
+                  </button>
+
+                  {REPORT_STATUS_ORDER.map((status) => {
+                    const style = STATUS_STYLES[status];
+                    const isActive = activeStatusFilter === status;
+                    const count = statusCounts[status];
+
+                    return (
+                      <button
+                        key={status}
+                        type="button"
+                        onClick={() => handleStatusFilterChange(status)}
+                        aria-pressed={isActive}
+                        className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-1.5 text-[13px] font-bold transition-all duration-150 whitespace-nowrap ${
+                          isActive
+                            ? 'bg-[#1c4a38] text-[#faf5ec]'
+                            : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f2eadc]'
                         }`}
                       >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{
+                            backgroundColor: style.color,
+                            boxShadow: isActive
+                              ? '0 0 0 1.5px rgba(250,245,236,0.9)'
+                              : 'none',
+                          }}
+                          aria-hidden="true"
+                        />
+                        <span>{status}</span>
+                        <span
+                          className={`tabular-nums ${
+                            isActive ? 'text-[#faf5ec]/75' : 'text-[#787467]'
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
-            {/* Main responsive layout: stacked on mobile, side-by-side on desktop */}
-            <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_410px] lg:items-stretch lg:gap-5 xl:grid-cols-[minmax(0,1fr)_440px]">
-              {/* Map panel */}
+            {/* Main map + rounded card list/details/form split */}
+            <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-stretch xl:grid-cols-[minmax(0,1fr)_450px]">
               <section
                 aria-label="Nearby reports map"
                 className={`${
                   isPickingLocation
-                    ? 'h-[290px] sm:h-[380px]'
-                    : 'h-[340px] sm:h-[430px]'
-                } overflow-hidden rounded-2xl border border-[#d9e0de] bg-[#e9eeec] shadow-xs lg:h-[calc(100dvh-270px)] lg:min-h-[540px] lg:max-h-[780px]`}
+                    ? 'h-[300px] sm:h-[400px]'
+                    : 'h-[350px] sm:h-[440px]'
+                } aas-card-shadow overflow-hidden rounded-3xl border border-[#e6dac4] bg-[#ebe4d5] lg:h-[calc(100dvh-210px)] lg:min-h-[540px] lg:max-h-[760px]`}
               >
                 <ReportsMap
                   center={center}
@@ -921,7 +985,6 @@ export default function App() {
                 />
               </section>
 
-              {/* Right/Bottom panel: Report form, desktop detail inspector, or sorted list */}
               <section
                 ref={panelSectionRef}
                 aria-label={
@@ -933,12 +996,12 @@ export default function App() {
                       ? 'Selected report details'
                       : 'Nearby reports list'
                 }
-                className="flex flex-col overflow-hidden rounded-2xl border border-[#d9e0de] bg-white shadow-xs lg:h-[calc(100dvh-270px)] lg:min-h-[540px] lg:max-h-[780px]"
+                className="aas-card-shadow flex flex-col overflow-hidden rounded-3xl border border-[#e6dac4] bg-[#fffdf8] lg:h-[calc(100dvh-210px)] lg:min-h-[540px] lg:max-h-[760px]"
               >
                 {formMode ? (
                   <div className="flex h-full flex-col">
-                    <div className="flex shrink-0 items-center justify-between border-b border-[#e6ebe9] px-4 py-3 sm:px-5">
-                      <h2 className="font-display text-base font-bold tracking-tight text-[#14201c]">
+                    <div className="flex shrink-0 items-center justify-between border-b border-[#efe6d6] px-5 py-3.5">
+                      <h2 className="font-display text-lg font-semibold text-[#1f241f]">
                         {formMode === 'edit'
                           ? 'Edit report'
                           : 'Report an animal'}
@@ -947,13 +1010,13 @@ export default function App() {
                         type="button"
                         onClick={handleCancelForm}
                         aria-label="Close report form"
-                        className="-mr-1.5 flex h-9 w-9 items-center justify-center rounded-lg text-[#53615d] transition-colors hover:bg-[#f0f4f2] hover:text-[#14201c]"
+                        className="-mr-1.5 flex h-9 w-9 items-center justify-center rounded-xl text-[#5a6158] transition-colors hover:bg-[#f2eadc] hover:text-[#1c4a38]"
                       >
                         <X className="h-4 w-4" />
                       </button>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+                    <div className="flex-1 overflow-y-auto px-5 py-4">
                       <ReportFormPanel
                         mode={formMode}
                         initialReport={editingReport}
@@ -970,16 +1033,16 @@ export default function App() {
                     {/* Desktop inline detail view */}
                     {selectedReport && (
                       <div className="hidden h-full flex-col lg:flex">
-                        <div className="flex shrink-0 items-center justify-between border-b border-[#e6ebe9] px-4 py-2.5">
+                        <div className="flex shrink-0 items-center justify-between border-b border-[#efe6d6] px-4 py-3">
                           <button
                             type="button"
                             onClick={() => setSelectedReportId(null)}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-[#2d3c37] transition-colors hover:bg-[#f0f4f2] hover:text-[#14201c]"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-sm font-bold text-[#1c4a38] transition-colors hover:bg-[#e4eee8]"
                           >
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                             <span>Back to list</span>
                           </button>
-                          <span className="text-xs font-medium text-[#64736e]">
+                          <span className="text-xs font-semibold text-[#6a685b]">
                             Report details
                           </span>
                         </div>
@@ -1011,11 +1074,11 @@ export default function App() {
                         selectedReport ? 'lg:hidden' : ''
                       }`}
                     >
-                      <div className="flex shrink-0 items-center justify-between border-b border-[#e6ebe9] px-4 py-3 sm:px-5">
-                        <h2 className="font-display text-base font-bold tracking-tight text-[#14201c]">
+                      <div className="flex shrink-0 items-center justify-between border-b border-[#efe6d6] px-5 py-4">
+                        <h2 className="font-display text-lg font-semibold text-[#1f241f]">
                           Nearby reports
                         </h2>
-                        <span className="text-xs font-medium text-[#5e6c67]">
+                        <span className="text-xs font-semibold text-[#6a685b]">
                           Nearest to farthest
                         </span>
                       </div>
@@ -1049,7 +1112,7 @@ export default function App() {
 
         {/* MY REPORTS TAB */}
         {activeTab === 'mine' && user && (
-          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start lg:gap-5">
+          <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_430px] lg:items-start">
             <MyReportsView
               reports={myReports}
               selectedReportId={selectedReportId}
@@ -1059,7 +1122,7 @@ export default function App() {
 
             <section
               aria-label="Selected report details"
-              className="hidden overflow-hidden rounded-2xl border border-[#d9e0de] bg-white shadow-xs lg:block"
+              className="aas-card-shadow hidden overflow-hidden rounded-3xl border border-[#e6dac4] bg-[#fffdf8] lg:block"
             >
               {selectedReport ? (
                 <div className="p-5">
@@ -1078,7 +1141,7 @@ export default function App() {
                   />
                 </div>
               ) : (
-                <div className="px-6 py-12 text-center text-sm text-[#53615d]">
+                <div className="px-6 py-12 text-center text-sm font-medium text-[#5a6158]">
                   Select a report to view details, edit while New, navigate, or rate handling once Resolved.
                 </div>
               )}
@@ -1095,7 +1158,86 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile slide-up bottom sheet for report details (Nearby and My reports tabs) */}
+      {/* Mobile bottom navigation bar */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#e6dac4] bg-[#fffdf8]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      >
+        <div
+          className={`grid h-16 items-center ${
+            isAdmin ? 'grid-cols-4' : 'grid-cols-3'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => handleTabChange('nearby')}
+            aria-current={activeTab === 'nearby' && !formMode ? 'page' : undefined}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${
+              activeTab === 'nearby' && !formMode
+                ? 'text-[#1c4a38]'
+                : 'text-[#6e746c] hover:text-[#1c4a38]'
+            }`}
+          >
+            <Compass className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
+            <span className="text-[11px] font-bold tracking-tight">Nearby</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReportButtonClick}
+            className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[#e4654b] transition-transform active:scale-95"
+          >
+            <PlusCircle className="h-[24px] w-[24px]" strokeWidth={2.3} aria-hidden="true" />
+            <span className="text-[11px] font-extrabold tracking-tight">
+              Report
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabChange('mine')}
+            aria-current={activeTab === 'mine' ? 'page' : undefined}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${
+              activeTab === 'mine'
+                ? 'text-[#1c4a38]'
+                : 'text-[#6e746c] hover:text-[#1c4a38]'
+            }`}
+          >
+            <ClipboardList
+              className="h-[22px] w-[22px]"
+              strokeWidth={2.2}
+              aria-hidden="true"
+            />
+            <span className="text-[11px] font-bold tracking-tight">
+              My reports
+            </span>
+          </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => handleTabChange('admin')}
+              aria-current={activeTab === 'admin' ? 'page' : undefined}
+              className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 transition-colors ${
+                activeTab === 'admin'
+                  ? 'text-[#1c4a38]'
+                  : 'text-[#6e746c] hover:text-[#1c4a38]'
+              }`}
+            >
+              <ShieldCheck
+                className="h-[22px] w-[22px]"
+                strokeWidth={2.2}
+                aria-hidden="true"
+              />
+              <span className="text-[11px] font-bold tracking-tight">
+                Admin
+              </span>
+            </button>
+          )}
+        </div>
+      </nav>
+
+      {/* Mobile slide-up bottom sheet */}
       <ReportBottomSheet
         report={
           mobileSheetOpen && !formMode && activeTab !== 'admin'
@@ -1113,7 +1255,7 @@ export default function App() {
         onSubmitRating={handleSubmitRating}
       />
 
-      {/* Sign-in prompt when guests tap "Report an animal" */}
+      {/* Sign-in prompt */}
       <SignInPromptModal
         isOpen={signInPromptOpen}
         isSigningIn={isSigningIn}

@@ -21,6 +21,7 @@ import {
   UrgencyLevel,
 } from '../types/report';
 import { formatAbsoluteTime, formatCoordinates } from '../utils/geo';
+import { AnimalIcon } from './AnimalIcon';
 import { buildWalkingDirectionsUrl } from './ReportDetailContent';
 
 interface AdminDashboardViewProps {
@@ -83,7 +84,9 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
       await onSaveHandling(report.id, {
         status,
         assignedTeam,
-        handlingNote: handlingNote.trim().slice(0, REPORT_LIMITS.handlingNoteMax),
+        handlingNote: handlingNote
+          .trim()
+          .slice(0, REPORT_LIMITS.handlingNoteMax),
       });
       setSaveMessage({ tone: 'success', text: 'Changes saved.' });
     } catch (error) {
@@ -100,49 +103,50 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
   };
 
   return (
-    <li className="bg-white">
+    <li className="bg-[#fffdf8]">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        className="flex min-h-[72px] w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#f7f9f8] sm:px-5"
+        className="group flex min-h-[78px] w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-[#f7f0e3] sm:px-5"
       >
-        <span
-          className="h-3 w-3 shrink-0 rounded-full"
-          style={{ backgroundColor: statusStyle.color }}
-          aria-hidden="true"
-        />
+        <AnimalIcon animalType={report.animalType} size="md" />
 
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[15px] font-semibold leading-snug text-[#14201c]">
+          <div className="truncate text-[15px] font-bold leading-snug text-[#1f241f]">
             {report.title}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-[#53615d]">
-            <span className={`font-medium ${statusStyle.textClass}`}>
-              {report.status}
+          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-[#5a6158]">
+            <span className="inline-flex items-center gap-1 font-bold">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: statusStyle.color }}
+                aria-hidden="true"
+              />
+              <span className={statusStyle.textClass}>{report.status}</span>
             </span>
-            <span className="text-[#99a4a0]" aria-hidden="true">
+            <span className="text-[#c5b69d]" aria-hidden="true">
               ·
             </span>
-            <span className={`font-medium ${urgencyStyle.textClass}`}>
+            <span className={`font-semibold ${urgencyStyle.textClass}`}>
               {report.urgency} urgency
             </span>
-            <span className="text-[#99a4a0]" aria-hidden="true">
+            <span className="text-[#c5b69d]" aria-hidden="true">
               ·
             </span>
             <span>{report.anomalyType}</span>
-            <span className="text-[#99a4a0]" aria-hidden="true">
+            <span className="text-[#c5b69d]" aria-hidden="true">
               ·
             </span>
             <span>{report.assignedTeam || 'Unassigned'}</span>
             {report.rating !== null && (
               <>
-                <span className="text-[#99a4a0]" aria-hidden="true">
+                <span className="text-[#c5b69d]" aria-hidden="true">
                   ·
                 </span>
-                <span className="inline-flex items-center gap-0.5 tabular-nums text-[#2d3c37]">
+                <span className="inline-flex items-center gap-0.5 font-semibold text-[#1f241f] tabular-nums">
                   <Star
-                    className="h-3.5 w-3.5 fill-[#c88a12] text-[#c88a12]"
+                    className="h-3.5 w-3.5 fill-[#dc9221] text-[#dc9221]"
                     aria-hidden="true"
                   />
                   {report.rating}/5
@@ -152,22 +156,21 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
           </div>
         </div>
 
-        <span className="shrink-0 text-[#64736e]">
+        <span className="shrink-0 text-[#6a685b] transition-colors group-hover:text-[#1c4a38]">
           {expanded ? (
-            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+            <ChevronUp className="h-5 w-5" aria-hidden="true" />
           ) : (
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+            <ChevronDown className="h-5 w-5" aria-hidden="true" />
           )}
         </span>
       </button>
 
       {expanded && (
-        <div className="border-t border-[#eef2f0] bg-[#f8faf9] px-4 py-4 sm:px-5">
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-            {/* Report context */}
+        <div className="aas-panel-enter border-t border-[#efe6d6] bg-[#f7f1e6] px-4 py-4 sm:px-5">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,370px)]">
             <div className="space-y-3 text-sm">
               {report.photo && (
-                <div className="overflow-hidden rounded-xl border border-[#dce4e1] bg-white">
+                <div className="overflow-hidden rounded-2xl border border-[#e2d5be] bg-[#fffdf8]">
                   <img
                     src={report.photo}
                     alt={report.title}
@@ -176,28 +179,28 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                 </div>
               )}
 
-              <p className="leading-relaxed text-[#22312c]">
+              <p className="leading-relaxed text-[#2c312b]">
                 {report.description}
               </p>
 
-              <div className="grid gap-1.5 text-xs text-[#53615d]">
+              <div className="grid gap-1.5 text-xs text-[#5a6158]">
                 <div>
-                  <span className="font-semibold text-[#2d3c37]">Animal:</span>{' '}
+                  <span className="font-bold text-[#1f241f]">Animal:</span>{' '}
                   {report.animalType}
-                  <span className="mx-1.5 text-[#99a4a0]" aria-hidden="true">
+                  <span className="mx-1.5 text-[#c5b69d]" aria-hidden="true">
                     ·
                   </span>
-                  <span className="font-semibold text-[#2d3c37]">Reporter:</span>{' '}
+                  <span className="font-bold text-[#1f241f]">Reporter:</span>{' '}
                   {report.reporterName}
                 </div>
                 <div>
-                  <span className="font-semibold text-[#2d3c37]">Address:</span>{' '}
+                  <span className="font-bold text-[#1f241f]">Address:</span>{' '}
                   {report.address}
                 </div>
                 <div className="tabular-nums">
-                  <span className="font-semibold text-[#2d3c37]">Reported:</span>{' '}
+                  <span className="font-bold text-[#1f241f]">Reported:</span>{' '}
                   {formatAbsoluteTime(report.createdAt)}
-                  <span className="mx-1.5 text-[#99a4a0]" aria-hidden="true">
+                  <span className="mx-1.5 text-[#c5b69d]" aria-hidden="true">
                     ·
                   </span>
                   <span className="font-mono">
@@ -210,25 +213,25 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                 href={buildWalkingDirectionsUrl(report.lat, report.lng)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#cfd8d5] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f5c4e] transition-colors hover:bg-[#edf5f3]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 py-1.5 text-xs font-bold text-[#e4654b] transition-colors hover:bg-[#fbe9e4]"
               >
                 <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Navigate</span>
-                <ExternalLink className="h-3 w-3 opacity-75" aria-hidden="true" />
+                <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
               </a>
 
               {report.rating !== null && (
-                <div className="rounded-xl border border-[#e2e7e5] bg-white p-3">
-                  <div className="flex items-center gap-1 text-xs font-semibold text-[#14201c]">
+                <div className="rounded-2xl border border-[#e8d9b5] bg-[#fbf3e1] p-3.5">
+                  <div className="flex items-center gap-1 text-xs font-bold text-[#1f241f]">
                     <span>Reporter rating:</span>
                     <Star
-                      className="h-3.5 w-3.5 fill-[#c88a12] text-[#c88a12]"
+                      className="h-3.5 w-3.5 fill-[#dc9221] text-[#dc9221]"
                       aria-hidden="true"
                     />
                     <span className="tabular-nums">{report.rating} / 5</span>
                   </div>
                   {report.feedback && (
-                    <p className="mt-1 text-xs leading-relaxed text-[#3a4a44]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#3a362b]">
                       {report.feedback}
                     </p>
                   )}
@@ -236,21 +239,22 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
               )}
             </div>
 
-            {/* Admin handling controls */}
-            <div className="flex flex-col gap-3 rounded-xl border border-[#dce4e1] bg-white p-4">
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#e2d5be] bg-[#fffdf8] p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor={`admin-team-${report.id}`}
-                    className="block text-xs font-semibold text-[#2d3c37]"
+                    className="block text-xs font-bold text-[#3c433b]"
                   >
                     Rescue team
                   </label>
                   <select
                     id={`admin-team-${report.id}`}
                     value={assignedTeam}
-                    onChange={(e) => setAssignedTeam(e.target.value as RescueTeam)}
-                    className="mt-1 min-h-[42px] w-full rounded-lg border border-[#cfd8d5] bg-white px-3 text-sm text-[#14201c] focus:border-[#0f5c4e] focus:outline-none focus:ring-2 focus:ring-[#0f5c4e]/15"
+                    onChange={(e) =>
+                      setAssignedTeam(e.target.value as RescueTeam)
+                    }
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#dfd2bc] bg-[#fffdf8] px-3 text-sm font-medium text-[#1f241f] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
                   >
                     <option value="">Unassigned</option>
                     {RESCUE_TEAMS.map((team) => (
@@ -264,7 +268,7 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                 <div>
                   <label
                     htmlFor={`admin-status-${report.id}`}
-                    className="block text-xs font-semibold text-[#2d3c37]"
+                    className="block text-xs font-bold text-[#3c433b]"
                   >
                     Status
                   </label>
@@ -272,7 +276,7 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                     id={`admin-status-${report.id}`}
                     value={status}
                     onChange={(e) => setStatus(e.target.value as ReportStatus)}
-                    className="mt-1 min-h-[42px] w-full rounded-lg border border-[#cfd8d5] bg-white px-3 text-sm text-[#14201c] focus:border-[#0f5c4e] focus:outline-none focus:ring-2 focus:ring-[#0f5c4e]/15"
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#dfd2bc] bg-[#fffdf8] px-3 text-sm font-medium text-[#1f241f] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
                   >
                     {statusOptions.map((option) => (
                       <option key={option} value={option}>
@@ -287,11 +291,11 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor={`admin-note-${report.id}`}
-                    className="text-xs font-semibold text-[#2d3c37]"
+                    className="text-xs font-bold text-[#3c433b]"
                   >
                     Handling note
                   </label>
-                  <span className="text-xs text-[#64736e] tabular-nums">
+                  <span className="text-xs text-[#6a685b] tabular-nums">
                     {handlingNote.length}/{REPORT_LIMITS.handlingNoteMax}
                   </span>
                 </div>
@@ -302,16 +306,16 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                   value={handlingNote}
                   onChange={(e) => setHandlingNote(e.target.value)}
                   placeholder="Dispatch details, clinic handoff, or resolution notes…"
-                  className="mt-1 w-full resize-none rounded-lg border border-[#cfd8d5] bg-white px-3 py-2 text-sm text-[#14201c] placeholder:text-[#7b8883] focus:border-[#0f5c4e] focus:outline-none focus:ring-2 focus:ring-[#0f5c4e]/15"
+                  className="mt-1 w-full resize-none rounded-xl border border-[#dfd2bc] bg-[#fffdf8] px-3 py-2 text-sm text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
                 />
               </div>
 
               {saveMessage && (
                 <p
-                  className={`text-xs font-medium ${
+                  className={`text-xs font-bold ${
                     saveMessage.tone === 'error'
-                      ? 'text-[#a3271f]'
-                      : 'text-[#175c3e]'
+                      ? 'text-[#b53728]'
+                      : 'text-[#1c593f]'
                   }`}
                 >
                   {saveMessage.text}
@@ -322,7 +326,7 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving || !hasChanges}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#0f5c4e] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0c4a3f] disabled:cursor-not-allowed disabled:opacity-55"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1c4a38] px-4 py-2 text-sm font-bold text-[#faf5ec] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#15392b] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSaving && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -393,53 +397,56 @@ export function AdminDashboardView({
   }, [reports, statusFilter, urgencyFilter]);
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Compact summary strip */}
+    <div className="aas-panel-enter flex flex-col gap-5">
+      {/* Warm rounded summary cards */}
       <section
         aria-label="Report summary metrics"
-        className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[#d9e0de] bg-[#e2e7e5] shadow-xs sm:grid-cols-3 lg:grid-cols-6"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
       >
-        <div className="bg-white px-4 py-3.5">
-          <div className="text-xs font-medium text-[#5e6c67]">Total reports</div>
-          <div className="mt-1 font-display text-2xl font-bold text-[#14201c] tabular-nums">
+        <div className="aas-card-shadow rounded-2xl border border-[#e6dac4] bg-[#fffdf8] px-4 py-3.5">
+          <div className="text-xs font-bold text-[#6a685b]">Total reports</div>
+          <div className="mt-1 font-display text-3xl font-semibold text-[#1c4a38] tabular-nums">
             {reports.length}
           </div>
         </div>
         {REPORT_STATUS_ORDER.map((status) => (
-          <div key={status} className="bg-white px-4 py-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-[#5e6c67]">
+          <div
+            key={status}
+            className="aas-card-shadow rounded-2xl border border-[#e6dac4] bg-[#fffdf8] px-4 py-3.5"
+          >
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#6a685b]">
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: STATUS_STYLES[status].color }}
                 aria-hidden="true"
               />
               <span>{status}</span>
             </div>
-            <div className="mt-1 font-display text-2xl font-bold text-[#14201c] tabular-nums">
+            <div className="mt-1 font-display text-3xl font-semibold text-[#1f241f] tabular-nums">
               {counts[status]}
             </div>
           </div>
         ))}
-        <div className="bg-white px-4 py-3.5">
-          <div className="text-xs font-medium text-[#5e6c67]">
+        <div className="aas-card-shadow rounded-2xl border border-[#e8d9b5] bg-[#fbf3e1] px-4 py-3.5">
+          <div className="text-xs font-bold text-[#6e5c31]">
             Avg resolved rating
           </div>
           <div className="mt-1 flex items-baseline gap-1.5">
             {ratingStats.average !== null ? (
               <>
                 <Star
-                  className="h-4 w-4 self-center fill-[#c88a12] text-[#c88a12]"
+                  className="h-5 w-5 self-center fill-[#dc9221] text-[#dc9221]"
                   aria-hidden="true"
                 />
-                <span className="font-display text-2xl font-bold text-[#14201c] tabular-nums">
+                <span className="font-display text-3xl font-semibold text-[#1f241f] tabular-nums">
                   {ratingStats.average.toFixed(1)}
                 </span>
-                <span className="text-xs text-[#64736e] tabular-nums">
+                <span className="text-xs font-semibold text-[#6e5c31] tabular-nums">
                   / 5 ({ratingStats.count})
                 </span>
               </>
             ) : (
-              <span className="text-sm font-medium text-[#64736e]">
+              <span className="text-sm font-semibold text-[#786a46]">
                 No ratings yet
               </span>
             )}
@@ -447,151 +454,160 @@ export function AdminDashboardView({
         </div>
       </section>
 
-      {/* Status filter bar */}
-      <div
-        className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-        role="group"
-        aria-label="Filter all reports by status"
-      >
-        <button
-          type="button"
-          onClick={() => setStatusFilter('All')}
-          aria-pressed={statusFilter === 'All'}
-          className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
-            statusFilter === 'All'
-              ? 'bg-[#14201c] text-white'
-              : 'border border-[#d8dfdd] bg-white text-[#2e3d38] hover:bg-[#edf1f0]'
-          }`}
+      {/* Filter bars */}
+      <div className="flex flex-col gap-2.5">
+        <div
+          className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          role="group"
+          aria-label="Filter all reports by status"
         >
-          <span>All</span>
-          <span
-            className={`tabular-nums ${
-              statusFilter === 'All' ? 'text-white/75' : 'text-[#677570]'
+          <span className="mr-1 shrink-0 text-xs font-bold text-[#6a685b] whitespace-nowrap">
+            Status
+          </span>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('All')}
+            aria-pressed={statusFilter === 'All'}
+            className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-2xl px-3.5 py-1.5 text-[13px] font-bold transition-all duration-150 whitespace-nowrap ${
+              statusFilter === 'All'
+                ? 'bg-[#1c4a38] text-[#faf5ec]'
+                : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f2eadc]'
             }`}
           >
-            {reports.length}
-          </span>
-        </button>
-
-        {REPORT_STATUS_ORDER.map((status) => {
-          const isActive = statusFilter === status;
-          return (
-            <button
-              key={status}
-              type="button"
-              onClick={() => setStatusFilter(status)}
-              aria-pressed={isActive}
-              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
-                isActive
-                  ? 'bg-[#14201c] text-white'
-                  : 'border border-[#d8dfdd] bg-white text-[#2e3d38] hover:bg-[#edf1f0]'
+            <span>All</span>
+            <span
+              className={`tabular-nums ${
+                statusFilter === 'All' ? 'text-[#faf5ec]/75' : 'text-[#787467]'
               }`}
             >
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: STATUS_STYLES[status].color }}
-                aria-hidden="true"
-              />
-              <span>{status}</span>
-              <span
-                className={`tabular-nums ${
-                  isActive ? 'text-white/75' : 'text-[#677570]'
+              {reports.length}
+            </span>
+          </button>
+
+          {REPORT_STATUS_ORDER.map((status) => {
+            const isActive = statusFilter === status;
+            return (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                aria-pressed={isActive}
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-2xl px-3.5 py-1.5 text-[13px] font-bold transition-all duration-150 whitespace-nowrap ${
+                  isActive
+                    ? 'bg-[#1c4a38] text-[#faf5ec]'
+                    : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f2eadc]'
                 }`}
               >
-                {counts[status]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: STATUS_STYLES[status].color,
+                    boxShadow: isActive
+                      ? '0 0 0 1.5px rgba(250,245,236,0.9)'
+                      : 'none',
+                  }}
+                  aria-hidden="true"
+                />
+                <span>{status}</span>
+                <span
+                  className={`tabular-nums ${
+                    isActive ? 'text-[#faf5ec]/75' : 'text-[#787467]'
+                  }`}
+                >
+                  {counts[status]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Urgency filter bar */}
-      <div
-        className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-        role="group"
-        aria-label="Filter all reports by urgency"
-      >
-        <span className="mr-1 shrink-0 text-xs font-semibold text-[#5e6c67] whitespace-nowrap">
-          Urgency
-        </span>
-        <button
-          type="button"
-          onClick={() => setUrgencyFilter('All')}
-          aria-pressed={urgencyFilter === 'All'}
-          className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
-            urgencyFilter === 'All'
-              ? 'bg-[#14201c] text-white'
-              : 'border border-[#d8dfdd] bg-white text-[#2e3d38] hover:bg-[#edf1f0]'
-          }`}
+        <div
+          className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          role="group"
+          aria-label="Filter all reports by urgency"
         >
-          <span>All</span>
-          <span
-            className={`tabular-nums ${
-              urgencyFilter === 'All' ? 'text-white/75' : 'text-[#677570]'
+          <span className="mr-1 shrink-0 text-xs font-bold text-[#6a685b] whitespace-nowrap">
+            Urgency
+          </span>
+          <button
+            type="button"
+            onClick={() => setUrgencyFilter('All')}
+            aria-pressed={urgencyFilter === 'All'}
+            className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-2xl px-3.5 py-1.5 text-[13px] font-bold transition-all duration-150 whitespace-nowrap ${
+              urgencyFilter === 'All'
+                ? 'bg-[#e4654b] text-white'
+                : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f2eadc]'
             }`}
           >
-            {reports.length}
-          </span>
-        </button>
-
-        {[...URGENCY_LEVELS].reverse().map((level) => {
-          const isActive = urgencyFilter === level;
-          const style = URGENCY_STYLES[level];
-          return (
-            <button
-              key={level}
-              type="button"
-              onClick={() => setUrgencyFilter(level)}
-              aria-pressed={isActive}
-              className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap ${
-                isActive
-                  ? 'bg-[#14201c] text-white'
-                  : 'border border-[#d8dfdd] bg-white text-[#2e3d38] hover:bg-[#edf1f0]'
+            <span>All</span>
+            <span
+              className={`tabular-nums ${
+                urgencyFilter === 'All' ? 'text-white/80' : 'text-[#787467]'
               }`}
             >
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{
-                  backgroundColor: style.color,
-                  boxShadow: isActive
-                    ? '0 0 0 1.5px rgba(255,255,255,0.8)'
-                    : 'none',
-                }}
-                aria-hidden="true"
-              />
-              <span>{level}</span>
-              <span
-                className={`tabular-nums ${
-                  isActive ? 'text-white/75' : 'text-[#677570]'
+              {reports.length}
+            </span>
+          </button>
+
+          {[...URGENCY_LEVELS].reverse().map((level) => {
+            const isActive = urgencyFilter === level;
+            const style = URGENCY_STYLES[level];
+            return (
+              <button
+                key={level}
+                type="button"
+                onClick={() => setUrgencyFilter(level)}
+                aria-pressed={isActive}
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-2xl px-3.5 py-1.5 text-[13px] font-bold transition-all duration-150 whitespace-nowrap ${
+                  isActive
+                    ? 'bg-[#e4654b] text-white'
+                    : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f2eadc]'
                 }`}
               >
-                {urgencyCounts[level]}
-              </span>
-            </button>
-          );
-        })}
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: style.color,
+                    boxShadow: isActive
+                      ? '0 0 0 1.5px rgba(255,255,255,0.9)'
+                      : 'none',
+                  }}
+                  aria-hidden="true"
+                />
+                <span>{level}</span>
+                <span
+                  className={`tabular-nums ${
+                    isActive ? 'text-white/80' : 'text-[#787467]'
+                  }`}
+                >
+                  {urgencyCounts[level]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Reports management table/list */}
+      {/* Reports list */}
       <section
         aria-label="Admin reports list"
-        className="overflow-hidden rounded-2xl border border-[#d9e0de] bg-white shadow-xs"
+        className="aas-card-shadow overflow-hidden rounded-3xl border border-[#e6dac4] bg-[#fffdf8]"
       >
-        <div className="flex items-center justify-between border-b border-[#e6ebe9] px-4 py-3 sm:px-5">
-          <h2 className="font-display text-base font-bold tracking-tight text-[#14201c]">
+        <div className="flex items-center justify-between border-b border-[#efe6d6] px-5 py-4">
+          <h2 className="font-display text-lg font-semibold text-[#1f241f]">
             All reports
           </h2>
-          <span className="text-xs text-[#5e6c67]">
-            Tap a report to assign team, update status, or add a note
+          <span className="text-xs font-semibold text-[#6a685b]">
+            Tap any report to assign, update, or add a note
           </span>
         </div>
 
         {filteredReports.length === 0 ? (
-          <div className="px-6 py-12 text-center text-sm text-[#53615d]">
+          <div className="px-6 py-12 text-center text-sm font-medium text-[#5a6158]">
             No reports match the selected status and urgency filters.
           </div>
         ) : (
-          <ul className="divide-y divide-[#e6ebe9]" role="list">
+          <ul className="divide-y divide-[#efe6d6]" role="list">
             {filteredReports.map((report) => (
               <AdminReportRow
                 key={report.id}

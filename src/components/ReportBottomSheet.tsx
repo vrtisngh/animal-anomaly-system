@@ -57,33 +57,33 @@ export function ReportBottomSheet({
       aria-label="Report details"
     >
       <div
-        className="aas-backdrop-enter absolute inset-0 bg-[#0d1714]/45 backdrop-blur-[2px]"
+        className="aas-backdrop-enter absolute inset-0 bg-[#15241d]/50 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      <div className="aas-sheet-enter relative flex max-h-[86dvh] w-full flex-col rounded-t-3xl bg-white shadow-2xl">
+      <div className="aas-sheet-enter relative flex max-h-[86dvh] w-full flex-col rounded-t-[32px] bg-[#fffdf8] shadow-2xl">
         <div className="shrink-0 pt-2.5 pb-1">
           <div
-            className="mx-auto h-1.5 w-10 rounded-full bg-[#d3dbd8]"
+            className="mx-auto h-1.5 w-12 rounded-full bg-[#dfd2bc]"
             aria-hidden="true"
           />
-          <div className="flex items-center justify-between border-b border-[#e8ecea] px-5 pt-2 pb-2.5">
-            <span className="text-xs font-semibold text-[#5e6c67]">
+          <div className="flex items-center justify-between border-b border-[#efe6d6] px-5 pt-2 pb-2.5">
+            <span className="font-display text-sm font-semibold text-[#5a6158]">
               Report details
             </span>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close report details"
-              className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-[#4a5753] transition-colors hover:bg-[#f0f4f2] hover:text-[#14201c]"
+              className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-[#4a5248] transition-colors hover:bg-[#f2eadc] hover:text-[#1c4a38]"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        <div className="overflow-y-auto px-5 pt-4 pb-7">
+        <div className="overflow-y-auto px-5 pt-4 pb-8">
           <ReportDetailContent
             report={report}
             canManage={canManage}
