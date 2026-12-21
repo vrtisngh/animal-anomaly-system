@@ -30,6 +30,7 @@ import {
   AnomalyType,
   RatingPayload,
   REPORT_LIMITS,
+  ReportComment,
   ReportFormPayload,
   ReportStatus,
   RescueTeam,
@@ -418,5 +419,89 @@ export async function confirmReportSeen(
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export const COMMENTS_SUBCOLLECTION = 'comments';
+
+/** Subscribes to public comments on a report (chronological, bounded to 50 comments). */
+export function subscribeToComments(
+  reportId: string,
+  onComments: (comments: ReportComment[]) => void,
+  onError: (error: Error) => void
+): () => void {
+  const path = `${REPORTS_COLLECTION}/${reportId}/${COMMENTS_SUBCOLLECTION}`;
+  const commentsQuery = query(
+    collection(db, REPORTS_COLLECTION, reportId, COMMENTS_SUBCOLLECTION),
+    orderBy('createdAt', 'asc'),
+    limit(50)
+  );
+
+  return onSnapshot(
+    commentsQuery,
+    (snapshot) => {
+      const items: ReportComment[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data() as Record<string, unknown>;
+        return {
+          id: docSnap.id,
+          text: typeof data.text === 'string' ? data.text : '',
+          authorId: typeof data.authorId === 'string' ? data.authorId : '',
+          authorName:
+            typeof data.authorName === 'string' ? data.authorName : 'Citizen',
+          createdAt: timestampToIso(data.createdAt),
+        };
+      });
+      onComments(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  );
+}
+
+/** Posts a new public comment on a report (max 200 characters). */
+export async function addReportComment(
+  reportId: string,
+  text: string,
+  user: User
+): Promise<string> {
+  const cleanText = text.trim().slice(0, REPORT_LIMITS.commentMax);
+  const authorName = (user.displayName || user.email?.split('@')[0] || 'Citizen')
+    .trim()
+    .slice(0, REPORT_LIMITS.reporterNameMax);
+  const path = `${REPORTS_COLLECTION}/${reportId}/${COMMENTS_SUBCOLLECTION}`;
+
+  try {
+    const docRef = await addDoc(
+      collection(db, REPORTS_COLLECTION, reportId, COMMENTS_SUBCOLLECTION),
+      {
+        text: cleanText,
+        authorId: user.uid,
+        authorName: authorName || 'Citizen',
+        createdAt: serverTimestamp(),
+      }
+    );
+    return docRef.id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+/** Deletes the author's own comment from a report. */
+export async function deleteReportComment(
+  reportId: string,
+  commentId: string
+): Promise<void> {
+  const path = `${REPORTS_COLLECTION}/${reportId}/${COMMENTS_SUBCOLLECTION}/${commentId}`;
+  try {
+    await deleteDoc(
+      doc(db, REPORTS_COLLECTION, reportId, COMMENTS_SUBCOLLECTION, commentId)
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }

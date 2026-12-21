@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { User } from 'firebase/auth';
 import {
   CheckCircle2,
   Clock,
@@ -28,13 +29,14 @@ import {
 } from '../utils/geo';
 import { AnimalIcon } from './AnimalIcon';
 import { StatusTimeline } from './StatusTimeline';
+import { ReportCommentsSection } from './ReportCommentsSection';
 
 interface ReportDetailContentProps {
   report: NearbyReport;
   canManage: boolean;
   isOwnerLocked: boolean;
   canRate: boolean;
-  isSignedIn: boolean;
+  currentUser: User | null;
   hasConfirmedSeen: boolean;
   isCheckingConfirmation: boolean;
   onFocusOnMap: () => void;
@@ -42,6 +44,7 @@ interface ReportDetailContentProps {
   onDelete: () => Promise<void>;
   onSubmitRating: (payload: RatingPayload) => Promise<void>;
   onConfirmSeen: () => Promise<void>;
+  onRequestSignIn: () => void;
   showDistance?: boolean;
 }
 
@@ -54,7 +57,7 @@ export function ReportDetailContent({
   canManage,
   isOwnerLocked,
   canRate,
-  isSignedIn,
+  currentUser,
   hasConfirmedSeen,
   isCheckingConfirmation,
   onFocusOnMap,
@@ -62,8 +65,10 @@ export function ReportDetailContent({
   onDelete,
   onSubmitRating,
   onConfirmSeen,
+  onRequestSignIn,
   showDistance = true,
 }: ReportDetailContentProps) {
+  const isSignedIn = Boolean(currentUser);
   const statusStyle = STATUS_STYLES[report.status];
   const urgencyStyle = URGENCY_STYLES[report.urgency];
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -632,6 +637,13 @@ export function ReportDetailContent({
           </p>
         )}
       </div>
+
+      {/* Comments */}
+      <ReportCommentsSection
+        reportId={report.id}
+        currentUser={currentUser}
+        onRequestSignIn={onRequestSignIn}
+      />
     </div>
   );
 }

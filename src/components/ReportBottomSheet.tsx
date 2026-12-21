@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { User } from 'firebase/auth';
 import { X } from 'lucide-react';
 import { NearbyReport, RatingPayload } from '../types/report';
 import { ReportDetailContent } from './ReportDetailContent';
@@ -8,7 +9,7 @@ interface ReportBottomSheetProps {
   canManage: boolean;
   isOwnerLocked: boolean;
   canRate: boolean;
-  isSignedIn: boolean;
+  currentUser: User | null;
   hasConfirmedSeen: boolean;
   isCheckingConfirmation: boolean;
   showDistance?: boolean;
@@ -18,6 +19,7 @@ interface ReportBottomSheetProps {
   onDelete: (reportId: string) => Promise<void>;
   onSubmitRating: (reportId: string, payload: RatingPayload) => Promise<void>;
   onConfirmSeen: (reportId: string) => Promise<void>;
+  onRequestSignIn: () => void;
 }
 
 export function ReportBottomSheet({
@@ -25,7 +27,7 @@ export function ReportBottomSheet({
   canManage,
   isOwnerLocked,
   canRate,
-  isSignedIn,
+  currentUser,
   hasConfirmedSeen,
   isCheckingConfirmation,
   showDistance = true,
@@ -35,6 +37,7 @@ export function ReportBottomSheet({
   onDelete,
   onSubmitRating,
   onConfirmSeen,
+  onRequestSignIn,
 }: ReportBottomSheetProps) {
   useEffect(() => {
     if (!report) return;
@@ -97,7 +100,7 @@ export function ReportBottomSheet({
             canManage={canManage}
             isOwnerLocked={isOwnerLocked}
             canRate={canRate}
-            isSignedIn={isSignedIn}
+            currentUser={currentUser}
             hasConfirmedSeen={hasConfirmedSeen}
             isCheckingConfirmation={isCheckingConfirmation}
             showDistance={showDistance}
@@ -115,6 +118,7 @@ export function ReportBottomSheet({
             }}
             onSubmitRating={(payload) => onSubmitRating(report.id, payload)}
             onConfirmSeen={() => onConfirmSeen(report.id)}
+            onRequestSignIn={onRequestSignIn}
           />
         </div>
       </div>

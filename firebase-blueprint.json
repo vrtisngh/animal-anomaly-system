@@ -147,6 +147,37 @@
         }
       },
       "required": ["userId", "createdAt"]
+    },
+    "ReportComment": {
+      "title": "Report Comment",
+      "description": "Public comment posted by a signed-in user on an animal anomaly report (max 200 characters). Contains no email or phone PII.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Comment body text (1 to 200 characters).",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who posted the comment.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Public display name of the comment author.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the comment was created."
+        }
+      },
+      "required": ["text", "authorId", "authorName", "createdAt"]
     }
   },
   "firestore": {
@@ -161,6 +192,12 @@
         "$ref": "#/entities/ReportConfirmation"
       },
       "description": "Private per-user 'I saw this too' confirmation documents. Users can only get and create their own document (once per report), atomically paired with incrementing the parent report's seenCount by 1. Listing, updating, and deleting are denied."
+    },
+    "/reports/{reportId}/comments/{commentId}": {
+      "schema": {
+        "$ref": "#/entities/ReportComment"
+      },
+      "description": "Public comments on a report. Anyone can read. Only verified signed-in users can create comments (max 200 characters, authorId bound to auth.uid, createdAt equal to request.time). Users can delete only their own comments. Updating comments is denied."
     }
   }
 }

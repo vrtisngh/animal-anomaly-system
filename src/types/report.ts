@@ -41,6 +41,14 @@ export interface AnimalReport {
   seenCount: number;
 }
 
+export interface ReportComment {
+  id: string;
+  text: string;
+  authorId: string;
+  authorName: string;
+  createdAt: string;
+}
+
 export interface NearbyReport extends AnimalReport {
   distanceMeters: number;
 }
@@ -137,6 +145,7 @@ export const REPORT_LIMITS = {
   reporterNameMax: 100,
   handlingNoteMax: 500,
   feedbackMax: 200,
+  commentMax: 200,
 } as const;
 
 export interface StatusStyle {

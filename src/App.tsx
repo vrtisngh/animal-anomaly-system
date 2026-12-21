@@ -1132,7 +1132,7 @@ export default function App() {
                             canManage={canManageSelectedReport}
                             isOwnerLocked={isSelectedOwnerLocked}
                             canRate={canRateSelectedReport}
-                            isSignedIn={Boolean(user)}
+                            currentUser={user}
                             hasConfirmedSeen={Boolean(
                               confirmedReportIds[selectedReport.id]
                             )}
@@ -1152,6 +1152,7 @@ export default function App() {
                             onConfirmSeen={() =>
                               handleConfirmSeen(selectedReport.id)
                             }
+                            onRequestSignIn={() => void handleSignIn()}
                           />
                         </div>
                       </div>
@@ -1220,7 +1221,7 @@ export default function App() {
                     canManage={canManageSelectedReport}
                     isOwnerLocked={isSelectedOwnerLocked}
                     canRate={canRateSelectedReport}
-                    isSignedIn={Boolean(user)}
+                    currentUser={user}
                     hasConfirmedSeen={Boolean(
                       confirmedReportIds[selectedReport.id]
                     )}
@@ -1235,6 +1236,7 @@ export default function App() {
                       handleSubmitRating(selectedReport.id, payload)
                     }
                     onConfirmSeen={() => handleConfirmSeen(selectedReport.id)}
+                    onRequestSignIn={() => void handleSignIn()}
                   />
                 </div>
               ) : (
@@ -1373,7 +1375,7 @@ export default function App() {
         canManage={canManageSelectedReport}
         isOwnerLocked={isSelectedOwnerLocked}
         canRate={canRateSelectedReport}
-        isSignedIn={Boolean(user)}
+        currentUser={user}
         hasConfirmedSeen={Boolean(
           selectedReport && confirmedReportIds[selectedReport.id]
         )}
@@ -1387,6 +1389,7 @@ export default function App() {
         onDelete={handleDeleteReport}
         onSubmitRating={handleSubmitRating}
         onConfirmSeen={handleConfirmSeen}
+        onRequestSignIn={() => void handleSignIn()}
       />
 
       {/* Sign-in prompt */}
