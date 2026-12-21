@@ -284,7 +284,7 @@ export interface Translations {
 export const TRANSLATIONS: Record<Language, Translations> = {
   en: {
     brandShort: 'AAS Rescue',
-    brandFull: 'AAS – Animal Anomaly Reporting',
+    brandFull: 'Animal Watch Taichung',
     navNearby: 'Nearby',
     navDashboard: 'Dashboard',
     navMyReports: 'My reports',
