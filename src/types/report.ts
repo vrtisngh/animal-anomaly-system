@@ -31,6 +31,9 @@ export interface AnimalReport {
   reporterId: string;
   reporterName: string;
   createdAt: string;
+  assignedAt: string | null;
+  inProgressAt: string | null;
+  resolvedAt: string | null;
   assignedTeam: RescueTeam;
   handlingNote: string;
   rating: number | null;

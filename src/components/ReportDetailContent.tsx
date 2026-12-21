@@ -25,6 +25,7 @@ import {
   formatRelativeTime,
 } from '../utils/geo';
 import { AnimalIcon } from './AnimalIcon';
+import { StatusTimeline } from './StatusTimeline';
 
 interface ReportDetailContentProps {
   report: NearbyReport;
@@ -233,6 +234,9 @@ export function ReportDetailContent({
           {report.description}
         </p>
       </div>
+
+      {/* Status timeline */}
+      <StatusTimeline report={report} />
 
       {/* Admin handling info */}
       {(report.assignedTeam || report.handlingNote) && (

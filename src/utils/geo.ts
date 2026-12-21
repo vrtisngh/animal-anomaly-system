@@ -30,7 +30,11 @@ export function formatDistanceMeters(meters: number): string {
 export function formatRelativeTime(isoString: string): string {
   const now = Date.now();
   const then = new Date(isoString).getTime();
-  const diffMinutes = Math.max(1, Math.round((now - then) / 60000));
+  const diffMs = now - then;
+  if (diffMs < 45000) {
+    return 'Just now';
+  }
+  const diffMinutes = Math.max(1, Math.round(diffMs / 60000));
 
   if (diffMinutes < 60) {
     return `${diffMinutes} min ago`;

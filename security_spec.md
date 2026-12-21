@@ -10,9 +10,11 @@ Collection: `/reports/{reportId}` (top-level public civic sightings collection; 
 4. **Citizen creation integrity**: A signed-in, email-verified user creating any non-sample report must set `reporterId == request.auth.uid`, `status == 'New'`, and `createdAt == request.time`.
 5. **Sample report seeding**: The 8 fixed sample IDs (`rep-01`..`rep-08`) may only be created once (`!exists(...)`) by a signed-in, email-verified user with `reporterId == 'sample-seed'` and `createdAt == request.time`. Because `reporterId` is `'sample-seed'`, no citizen can later edit or delete sample reports.
 6. **Reporter-only edit & delete while `New`**:
-   - `update`: Only allowed when `isSignedIn() && request.auth.token.email_verified == true && existing().reporterId == request.auth.uid && existing().status == 'New'`. Only the editable fields (`title`, `animalType`, `anomalyType`, `description`, `photo`, `address`, `lat`, `lng`) may change; `status`, `reporterId`, `reporterName`, and `createdAt` are immutable.
+   - `update`: Only allowed when `isSignedIn() && request.auth.token.email_verified == true && existing().reporterId == request.auth.uid && existing().status == 'New'`. Only the editable fields (`title`, `animalType`, `anomalyType`, `description`, `photo`, `address`, `lat`, `lng`, `urgency`) may change; `status`, `reporterId`, `reporterName`, `createdAt`, and status timestamps are immutable.
    - `delete`: Only allowed when `isSignedIn() && request.auth.token.email_verified == true && existing().reporterId == request.auth.uid && existing().status == 'New'`.
-7. **No PII stored**: `address` represents the public street/landmark where the animal was spotted (never a reporter's home address). Emails and phone numbers are never stored in `/reports`.
+7. **Reporter-only rating when `Resolved`**: Only the reporter can write `rating` (int 1..5) and `feedback` (string <= 200) on their own report when `existing().status == 'Resolved'`.
+8. **Admin-only handling & server-enforced status timestamps**: Only the verified admin (`vratisingh1@gmail.com`, `email_verified == true`) can update `status`, `assignedTeam`, `handlingNote`, and the transition timestamp matching the new status (`assignedAt` for `Assigned`, `inProgressAt` for `In progress`, `resolvedAt` for `Resolved`). Every status timestamp written on create (for sample docs) or update must equal `request.time`. Non-sample citizen creates cannot set `assignedAt`, `inProgressAt`, or `resolvedAt`.
+9. **No PII stored**: `address` represents the public street/landmark where the animal was spotted (never a reporter's home address). Emails and phone numbers are never stored in `/reports`.
 
 ## 2. The "Dirty Dozen" Attack Payloads
 
@@ -24,15 +26,20 @@ Collection: `/reports/{reportId}` (top-level public civic sightings collection; 
 6. **Description Overflow**: Payload has `description` of 301+ characters -> `PERMISSION_DENIED`.
 7. **Invalid Photo Type / Poisoning**: Payload sets `photo: 'javascript:alert(1)'` or `photo` > 550000 chars -> `PERMISSION_DENIED`.
 8. **ID Poisoning**: Creating document with 200-char ID or invalid characters `../admin` -> `PERMISSION_DENIED`.
-9. **Spoofed Client Timestamp**: Creating report with `createdAt: Timestamp(2020-01-01)` instead of `request.time` -> `PERMISSION_DENIED`.
+9. **Spoofed Client Timestamp**: Creating report with `createdAt: Timestamp(2020-01-01)` or updating status with `assignedAt: Timestamp(2020-01-01)` instead of `request.time` -> `PERMISSION_DENIED`.
 10. **Cross-User Update**: Signed-in user `bob` attempts to edit `alice`'s `New` report -> `PERMISSION_DENIED`.
 11. **Terminal / Locked Status Edit**: Owner `alice` tries to edit or delete her report after its `status` is `'Assigned'`, `'In progress'`, or `'Resolved'` -> `PERMISSION_DENIED`.
-12. **Immutable Field Tampering on Update**: Owner `alice` tries to change `status`, `reporterId`, or `createdAt` on her `New` report -> `PERMISSION_DENIED`.
+12. **Immutable / Privileged Field Tampering on Update**: Owner `alice` tries to change `status`, `reporterId`, `createdAt`, `assignedAt`, `inProgressAt`, or `resolvedAt` on her report -> `PERMISSION_DENIED`.
 
 ## 3. Red Team Audit Notes
 
-- Shadow update test: blocked by `hasOnly` on `create` AND `affectedKeys().hasOnly(...)` on `update`.
-- Email spoofing test: no email string matching used; all write gates verify `request.auth.token.email_verified == true`.
+- Shadow update test: blocked by `hasOnly` on `create` AND `affectedKeys().hasOnly(...)` on every `update` branch.
+- Email spoofing test: all write gates verify `request.auth.token.email_verified == true`; `isAdmin()` requires both `email_verified == true` and exact admin email match.
 - PII isolation test: `/reports` stores zero emails, phones, or private user fields.
-- Value poisoning test: `isValidReport(incoming())` wraps the entire `allow update` block, blocking invalid types or oversized strings on whitelisted keys.
-- Sample ID hijack test: `isSampleId(reportId)` allows `create` only with `reporterId == 'sample-seed'` and `!exists(...)` (so existing samples cannot be overwritten or deleted, and non-sample IDs always enforce `reporterId == request.auth.uid && status == 'New'`).
+- Value poisoning test: `isValidReport(incoming())` wraps the entire `allow update` block and validates every optional field including `assignedAt`, `inProgressAt`, and `resolvedAt` as `timestamp`.
+- Status timestamp spoofing test:
+  - Citizen `create` forbids `assignedAt`, `inProgressAt`, `resolvedAt`.
+  - Sample `create` allows `assignedAt`, `inProgressAt`, `resolvedAt` only when equal to `request.time`.
+  - Admin `update` allows updating team/note without touching timestamps, OR changing status to `Assigned` / `In progress` / `Resolved` ONLY when setting that exact matching timestamp to `request.time` (other timestamps remain untouched).
+- Sample ID hijack test: `isSampleId(reportId)` allows `create` only with `reporterId == 'sample-seed'` and `!exists(...)`.
+

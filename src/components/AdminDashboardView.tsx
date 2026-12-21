@@ -23,12 +23,14 @@ import {
 import { formatAbsoluteTime, formatCoordinates } from '../utils/geo';
 import { AnimalIcon } from './AnimalIcon';
 import { buildWalkingDirectionsUrl } from './ReportDetailContent';
+import { StatusTimeline } from './StatusTimeline';
 
 interface AdminDashboardViewProps {
   reports: AnimalReport[];
   onSaveHandling: (
     reportId: string,
-    payload: AdminHandlingPayload
+    payload: AdminHandlingPayload,
+    previousStatus: ReportStatus
   ) => Promise<void>;
 }
 
@@ -42,7 +44,8 @@ interface AdminReportRowProps {
   report: AnimalReport;
   onSaveHandling: (
     reportId: string,
-    payload: AdminHandlingPayload
+    payload: AdminHandlingPayload,
+    previousStatus: ReportStatus
   ) => Promise<void>;
 }
 
@@ -81,13 +84,17 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
     setSaveMessage(null);
     setIsSaving(true);
     try {
-      await onSaveHandling(report.id, {
-        status,
-        assignedTeam,
-        handlingNote: handlingNote
-          .trim()
-          .slice(0, REPORT_LIMITS.handlingNoteMax),
-      });
+      await onSaveHandling(
+        report.id,
+        {
+          status,
+          assignedTeam,
+          handlingNote: handlingNote
+            .trim()
+            .slice(0, REPORT_LIMITS.handlingNoteMax),
+        },
+        report.status
+      );
       setSaveMessage({ tone: 'success', text: 'Changes saved.' });
     } catch (error) {
       setSaveMessage({
@@ -208,6 +215,8 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                   </span>
                 </div>
               </div>
+
+              <StatusTimeline report={report} compact />
 
               <a
                 href={buildWalkingDirectionsUrl(report.lat, report.lng)}

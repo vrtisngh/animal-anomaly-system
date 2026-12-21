@@ -93,6 +93,21 @@
           "type": "string",
           "description": "Urgency level chosen by the reporter.",
           "enum": ["Low", "Medium", "High"]
+        },
+        "assignedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded when the admin changes status to Assigned."
+        },
+        "inProgressAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded when the admin changes status to In progress."
+        },
+        "resolvedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded when the admin changes status to Resolved."
         }
       },
       "required": [
@@ -116,7 +131,7 @@
       "schema": {
         "$ref": "#/entities/AnimalReport"
       },
-      "description": "Publicly readable collection of citizen animal anomaly reports. Anyone can read. Only verified signed-in users can create. Reporters can edit/delete only while 'New', and can rate/add feedback only when 'Resolved'. Only the verified admin (vratisingh1@gmail.com) can update status, assignedTeam, and handlingNote."
+      "description": "Publicly readable collection of citizen animal anomaly reports. Anyone can read. Only verified signed-in users can create. Reporters can edit/delete only while 'New', and can rate/add feedback only when 'Resolved'. Only the verified admin (vratisingh1@gmail.com) can update status, assignedTeam, handlingNote, and the corresponding status change timestamps (assignedAt, inProgressAt, resolvedAt)."
     }
   }
 }

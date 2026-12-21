@@ -597,8 +597,12 @@ export default function App() {
   );
 
   const handleSaveAdminHandling = useCallback(
-    async (reportId: string, payload: AdminHandlingPayload) => {
-      await updateReportHandling(reportId, payload);
+    async (
+      reportId: string,
+      payload: AdminHandlingPayload,
+      previousStatus: ReportStatus
+    ) => {
+      await updateReportHandling(reportId, payload, previousStatus);
     },
     []
   );

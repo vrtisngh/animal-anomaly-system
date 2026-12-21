@@ -49,6 +49,16 @@ function timestampToIso(value: unknown): string {
   return new Date().toISOString();
 }
 
+function optionalTimestampToIso(value: unknown): string | null {
+  if (value instanceof Timestamp) {
+    return value.toDate().toISOString();
+  }
+  if (typeof value === 'string' && value.length > 0) {
+    return value;
+  }
+  return null;
+}
+
 function mapDocToReport(id: string, data: Record<string, unknown>): AnimalReport {
   const validTeam =
     data.assignedTeam === 'Team A' ||
@@ -95,6 +105,9 @@ function mapDocToReport(id: string, data: Record<string, unknown>): AnimalReport
     reporterName:
       typeof data.reporterName === 'string' ? data.reporterName : 'Citizen',
     createdAt: timestampToIso(data.createdAt),
+    assignedAt: optionalTimestampToIso(data.assignedAt),
+    inProgressAt: optionalTimestampToIso(data.inProgressAt),
+    resolvedAt: optionalTimestampToIso(data.resolvedAt),
     assignedTeam: validTeam,
     handlingNote:
       typeof data.handlingNote === 'string' ? data.handlingNote : '',
@@ -196,7 +209,7 @@ export async function seedSampleReportsIfMissing(): Promise<number> {
 
     const batch = writeBatch(db);
     missing.forEach((sample) => {
-      batch.set(doc(db, REPORTS_COLLECTION, sample.id), {
+      const sampleData: Record<string, unknown> = {
         title: sample.title,
         animalType: sample.animalType,
         anomalyType: sample.anomalyType,
@@ -210,7 +223,18 @@ export async function seedSampleReportsIfMissing(): Promise<number> {
         reporterId: SAMPLE_REPORTER_ID,
         reporterName: SAMPLE_REPORTER_NAME,
         createdAt: serverTimestamp(),
-      });
+      };
+      if (sample.status === 'Assigned') {
+        sampleData.assignedAt = serverTimestamp();
+      } else if (sample.status === 'In progress') {
+        sampleData.assignedAt = serverTimestamp();
+        sampleData.inProgressAt = serverTimestamp();
+      } else if (sample.status === 'Resolved') {
+        sampleData.assignedAt = serverTimestamp();
+        sampleData.inProgressAt = serverTimestamp();
+        sampleData.resolvedAt = serverTimestamp();
+      }
+      batch.set(doc(db, REPORTS_COLLECTION, sample.id), sampleData);
     });
 
     await batch.commit();
@@ -294,22 +318,35 @@ export async function submitReportRating(
   }
 }
 
-/** Admin updates status, assigned rescue team, and handling note. */
+/** Admin updates status, assigned rescue team, handling note, and records the server timestamp on status change. */
 export async function updateReportHandling(
   reportId: string,
-  payload: AdminHandlingPayload
+  payload: AdminHandlingPayload,
+  previousStatus: ReportStatus
 ): Promise<void> {
   const cleanNote = payload.handlingNote
     .trim()
     .slice(0, REPORT_LIMITS.handlingNoteMax);
   const path = `${REPORTS_COLLECTION}/${reportId}`;
 
+  const updates: Record<string, unknown> = {
+    assignedTeam: payload.assignedTeam,
+    handlingNote: cleanNote,
+  };
+
+  if (payload.status !== previousStatus) {
+    updates.status = payload.status;
+    if (payload.status === 'Assigned') {
+      updates.assignedAt = serverTimestamp();
+    } else if (payload.status === 'In progress') {
+      updates.inProgressAt = serverTimestamp();
+    } else if (payload.status === 'Resolved') {
+      updates.resolvedAt = serverTimestamp();
+    }
+  }
+
   try {
-    await updateDoc(doc(db, REPORTS_COLLECTION, reportId), {
-      status: payload.status,
-      assignedTeam: payload.assignedTeam,
-      handlingNote: cleanNote,
-    });
+    await updateDoc(doc(db, REPORTS_COLLECTION, reportId), updates);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }

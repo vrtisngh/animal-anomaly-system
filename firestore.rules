@@ -86,7 +86,10 @@ service cloud.firestore {
           'handlingNote',
           'rating',
           'feedback',
-          'urgency'
+          'urgency',
+          'assignedAt',
+          'inProgressAt',
+          'resolvedAt'
         ])
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
         && data.animalType is string && data.animalType.size() >= 2 && data.animalType.size() <= 50
@@ -104,7 +107,16 @@ service cloud.firestore {
         && (!('handlingNote' in data) || (data.handlingNote is string && data.handlingNote.size() <= 500))
         && (!('rating' in data) || (data.rating is int && data.rating >= 1 && data.rating <= 5))
         && (!('feedback' in data) || (data.feedback is string && data.feedback.size() <= 200))
-        && (!('urgency' in data) || (data.urgency is string && data.urgency in ['Low', 'Medium', 'High']));
+        && (!('urgency' in data) || (data.urgency is string && data.urgency in ['Low', 'Medium', 'High']))
+        && (!('assignedAt' in data) || data.assignedAt is timestamp)
+        && (!('inProgressAt' in data) || data.inProgressAt is timestamp)
+        && (!('resolvedAt' in data) || data.resolvedAt is timestamp);
+    }
+
+    function areSampleTimestampsValid(data) {
+      return (!('assignedAt' in data) || data.assignedAt == request.time)
+        && (!('inProgressAt' in data) || data.inProgressAt == request.time)
+        && (!('resolvedAt' in data) || data.resolvedAt == request.time);
     }
 
     // Public animal anomaly reports
@@ -115,7 +127,7 @@ service cloud.firestore {
 
       // Only verified signed-in users can create reports.
       // Citizen submissions must start as 'New', bind reporterId to auth.uid,
-      // and cannot preset admin-only or rating fields.
+      // and cannot preset admin-only, rating, or status timestamp fields.
       allow create: if isVerifiedUser()
         && isValidId(reportId)
         && isValidReport(incoming())
@@ -127,9 +139,13 @@ service cloud.firestore {
         && (
           (!isSampleId(reportId)
             && incoming().reporterId == request.auth.uid
-            && incoming().status == 'New')
+            && incoming().status == 'New'
+            && !('assignedAt' in incoming())
+            && !('inProgressAt' in incoming())
+            && !('resolvedAt' in incoming()))
           || (isSampleId(reportId)
             && incoming().reporterId == 'sample-seed'
+            && areSampleTimestampsValid(incoming())
             && !exists(/databases/$(database)/documents/reports/$(reportId)))
         );
 
@@ -167,14 +183,51 @@ service cloud.firestore {
               'feedback'
             ]))
           ||
-          // Action 3: Admin updates status, assignedTeam, and handlingNote
+          // Action 3: Admin updates team/note without changing status
           (isAdmin()
-            && (incoming().status == existing().status
-              || incoming().status in ['Assigned', 'In progress', 'Resolved'])
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'assignedTeam',
+              'handlingNote'
+            ]))
+          ||
+          // Action 4: Admin transitions status to 'Assigned' and stamps assignedAt
+          (isAdmin()
+            && incoming().status != existing().status
+            && incoming().status == 'Assigned'
+            && 'assignedAt' in incoming()
+            && incoming().assignedAt == request.time
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'status',
               'assignedTeam',
-              'handlingNote'
+              'handlingNote',
+              'assignedAt'
+            ]))
+          ||
+          // Action 5: Admin transitions status to 'In progress' and stamps inProgressAt
+          (isAdmin()
+            && incoming().status != existing().status
+            && incoming().status == 'In progress'
+            && 'inProgressAt' in incoming()
+            && incoming().inProgressAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'assignedTeam',
+              'handlingNote',
+              'inProgressAt'
+            ]))
+          ||
+          // Action 6: Admin transitions status to 'Resolved' and stamps resolvedAt
+          (isAdmin()
+            && incoming().status != existing().status
+            && incoming().status == 'Resolved'
+            && 'resolvedAt' in incoming()
+            && incoming().resolvedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'assignedTeam',
+              'handlingNote',
+              'resolvedAt'
             ]))
         );
 
