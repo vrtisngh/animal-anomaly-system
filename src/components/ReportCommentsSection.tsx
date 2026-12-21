@@ -14,6 +14,7 @@ import {
 } from '../services/reportsService';
 import { REPORT_LIMITS, ReportComment } from '../types/report';
 import { formatAbsoluteTime, formatRelativeTime } from '../utils/geo';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface ReportCommentsSectionProps {
   reportId: string;
@@ -33,6 +34,7 @@ export function ReportCommentsSection({
   currentUser,
   onRequestSignIn,
 }: ReportCommentsSectionProps) {
+  const { language, t } = useLanguage();
   const [comments, setComments] = useState<ReportComment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -61,12 +63,12 @@ export function ReportCommentsSection({
       },
       () => {
         setIsLoading(false);
-        setLoadError('Could not load comments right now.');
+        setLoadError(t.commentsLoadErr);
       }
     );
 
     return unsubscribe;
-  }, [reportId]);
+  }, [reportId, t.commentsLoadErr]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -74,13 +76,11 @@ export function ReportCommentsSection({
 
     const trimmed = commentText.trim();
     if (trimmed.length === 0) {
-      setPostError('Please write a comment before posting.');
+      setPostError(t.commentEmptyErr);
       return;
     }
     if (trimmed.length > REPORT_LIMITS.commentMax) {
-      setPostError(
-        `Comments must be ${REPORT_LIMITS.commentMax} characters or fewer.`
-      );
+      setPostError(t.commentMaxErr(REPORT_LIMITS.commentMax));
       return;
     }
 
@@ -91,9 +91,7 @@ export function ReportCommentsSection({
       setCommentText('');
     } catch (error) {
       setPostError(
-        error instanceof Error
-          ? error.message
-          : 'Could not post your comment. Please try again.'
+        error instanceof Error ? error.message : t.commentPostErr
       );
     } finally {
       setIsPosting(false);
@@ -109,9 +107,7 @@ export function ReportCommentsSection({
       setConfirmDeleteId(null);
     } catch (error) {
       setDeleteError(
-        error instanceof Error
-          ? error.message
-          : 'Could not delete this comment.'
+        error instanceof Error ? error.message : t.deleteCommentErr
       );
     } finally {
       setDeletingId(null);
@@ -120,13 +116,13 @@ export function ReportCommentsSection({
 
   return (
     <section
-      aria-label="Comments"
+      aria-label={t.commentsAria}
       className="border-t border-[#ece2d1] pt-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 font-display text-[15px] font-semibold text-[#1f241f]">
           <MessageCircle className="h-4 w-4 text-[#1c4a38]" aria-hidden="true" />
-          <span>Comments</span>
+          <span>{t.commentsTitle}</span>
         </h3>
         <span className="text-xs font-bold text-[#6a685b] tabular-nums">
           {comments.length}
@@ -138,7 +134,7 @@ export function ReportCommentsSection({
         {isLoading ? (
           <div className="flex items-center gap-2 rounded-2xl bg-[#f5eee1] px-4 py-3 text-xs font-medium text-[#6a685b]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            <span>Loading comments…</span>
+            <span>{t.loadingComments}</span>
           </div>
         ) : loadError ? (
           <p className="rounded-2xl border border-[#ecc4bc] bg-[#fbe9e4] px-3.5 py-2.5 text-xs font-semibold text-[#9a2e22]">
@@ -146,7 +142,7 @@ export function ReportCommentsSection({
           </p>
         ) : comments.length === 0 ? (
           <p className="rounded-2xl bg-[#f5eee1] px-4 py-3 text-xs font-medium text-[#6a685b]">
-            No comments yet. Share an update if you have news about this animal.
+            {t.noCommentsYet}
           </p>
         ) : (
           <ul className="space-y-2.5" role="list">
@@ -177,14 +173,14 @@ export function ReportCommentsSection({
                         </span>
                         <time
                           dateTime={comment.createdAt}
-                          title={formatAbsoluteTime(comment.createdAt)}
+                          title={formatAbsoluteTime(comment.createdAt, language)}
                           className="shrink-0 text-[11px] font-medium text-[#6a685b] tabular-nums"
                         >
-                          {formatRelativeTime(comment.createdAt)}
+                          {formatRelativeTime(comment.createdAt, language)}
                           <span className="mx-1 text-[#c5b69d]" aria-hidden="true">
                             ·
                           </span>
-                          {formatAbsoluteTime(comment.createdAt)}
+                          {formatAbsoluteTime(comment.createdAt, language)}
                         </time>
                       </div>
 
@@ -202,14 +198,14 @@ export function ReportCommentsSection({
                           className="mt-1.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 text-[11px] font-bold text-[#b53728] transition-colors hover:bg-[#fbe9e4]"
                         >
                           <Trash2 className="h-3 w-3" aria-hidden="true" />
-                          <span>Delete</span>
+                          <span>{t.delete}</span>
                         </button>
                       )}
 
                       {isAuthor && isConfirming && (
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <span className="text-[11px] font-bold text-[#8a281c]">
-                            Delete this comment?
+                            {t.deleteCommentQuestion}
                           </span>
                           <button
                             type="button"
@@ -217,7 +213,7 @@ export function ReportCommentsSection({
                             disabled={isDeleting}
                             className="rounded-lg border border-[#dfd2bc] bg-[#fffdf8] px-2 py-1 text-[11px] font-bold text-[#3f463d] hover:bg-[#f2eadc] disabled:opacity-60"
                           >
-                            Cancel
+                            {t.cancel}
                           </button>
                           <button
                             type="button"
@@ -231,7 +227,7 @@ export function ReportCommentsSection({
                                 aria-hidden="true"
                               />
                             )}
-                            <span>{isDeleting ? 'Deleting…' : 'Confirm'}</span>
+                            <span>{isDeleting ? t.deleting : t.confirmBtn}</span>
                           </button>
                         </div>
                       )}
@@ -258,7 +254,7 @@ export function ReportCommentsSection({
                   htmlFor={`comment-input-${reportId}`}
                   className="text-xs font-bold text-[#3c433b]"
                 >
-                  Add a comment
+                  {t.addCommentLabel}
                 </label>
                 <span
                   className={`text-xs tabular-nums ${
@@ -279,7 +275,7 @@ export function ReportCommentsSection({
                   setCommentText(e.target.value);
                   if (postError) setPostError(null);
                 }}
-                placeholder="Share a quick sighting update or helpful tip…"
+                placeholder={t.commentPlaceholder}
                 className="mt-1.5 w-full resize-none rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 py-2.5 text-sm leading-relaxed text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
               />
             </div>
@@ -299,14 +295,14 @@ export function ReportCommentsSection({
                 ) : (
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                <span>{isPosting ? 'Posting…' : 'Post comment'}</span>
+                <span>{isPosting ? t.posting : t.postCommentBtn}</span>
               </button>
             </div>
           </form>
         ) : (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#e6dac4] bg-[#f5eee1] px-4 py-3">
             <span className="text-xs font-semibold text-[#4e564d]">
-              Sign in to join the conversation and post a comment.
+              {t.signInToComment}
             </span>
             <button
               type="button"
@@ -314,7 +310,7 @@ export function ReportCommentsSection({
               className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-[#1c4a38] px-3 py-1.5 text-xs font-bold text-[#faf5ec] transition-colors hover:bg-[#15392b] whitespace-nowrap"
             >
               <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Sign in</span>
+              <span>{t.signIn}</span>
             </button>
           </div>
         )}

@@ -2,6 +2,7 @@ import { ChevronRight, Loader2, MapPinOff } from 'lucide-react';
 import { NearbyReport, ReportStatus, STATUS_STYLES } from '../types/report';
 import { formatDistanceMeters } from '../utils/geo';
 import { AnimalIcon } from './AnimalIcon';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface ReportListProps {
   reports: NearbyReport[];
@@ -34,6 +35,8 @@ export function ReportList({
   onSeedSamples,
   onSignIn,
 }: ReportListProps) {
+  const { language, t, tStatus, tAnomaly } = useLanguage();
+
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
@@ -42,7 +45,7 @@ export function ReportList({
           aria-hidden="true"
         />
         <p className="mt-3 text-sm font-medium text-[#5a6158]">
-          Loading nearby reports…
+          {t.loadingNearby}
         </p>
       </div>
     );
@@ -55,12 +58,10 @@ export function ReportList({
           <MapPinOff className="h-6 w-6" aria-hidden="true" />
         </div>
         <h3 className="font-display text-lg font-semibold text-[#1f241f]">
-          No reports in the database yet
+          {t.noReportsDbTitle}
         </h3>
         <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-[#5a6158]">
-          {isSignedIn
-            ? 'Load the 8 sample reports around Providence University, Taichung or submit your own report.'
-            : 'Sign in with Google to load the 8 sample reports around Providence University, Taichung or submit a new report.'}
+          {isSignedIn ? t.noReportsDbSignedIn : t.noReportsDbSignedOut}
         </p>
         <button
           type="button"
@@ -74,9 +75,9 @@ export function ReportList({
           <span>
             {isSignedIn
               ? isSeedingSamples
-                ? 'Loading samples…'
-                : 'Load 8 sample reports'
-              : 'Sign in with Google'}
+                ? t.loadingSamples
+                : t.loadSamplesBtn
+              : t.signInWithGoogle}
           </span>
         </button>
       </div>
@@ -93,20 +94,18 @@ export function ReportList({
         </div>
         <h3 className="font-display text-lg font-semibold text-[#1f241f]">
           {filteredOut
-            ? `No ${activeStatusFilter.toLowerCase()} reports within 2 km`
-            : 'No reports within 2 km'}
+            ? t.noReportsFilteredTitle(tStatus(activeStatusFilter))
+            : t.noReportsRadiusTitle}
         </h3>
         <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-[#5a6158]">
-          {filteredOut
-            ? 'Try switching the status filter back to All to inspect other nearby reports.'
-            : 'Switch back to Providence University in Taichung to view reports in that area.'}
+          {filteredOut ? t.noReportsFilteredDesc : t.noReportsRadiusDesc}
         </p>
         <button
           type="button"
           onClick={filteredOut ? onResetFilter : onUseProvidenceUniversity}
           className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-5 py-2 text-sm font-bold text-[#1c4a38] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#e4eee8]"
         >
-          {filteredOut ? 'Show all statuses' : 'View Providence University area'}
+          {filteredOut ? t.showAllStatuses : t.viewProvidenceArea}
         </button>
       </div>
     );
@@ -141,7 +140,9 @@ export function ReportList({
                   {report.title}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-[#5a6158]">
-                  <span className="font-medium">{report.anomalyType}</span>
+                  <span className="font-medium">
+                    {tAnomaly(report.anomalyType)}
+                  </span>
                   <span className="text-[#c5b69d]" aria-hidden="true">
                     ·
                   </span>
@@ -152,7 +153,7 @@ export function ReportList({
                       aria-hidden="true"
                     />
                     <span className={statusStyle.textClass}>
-                      {report.status}
+                      {tStatus(report.status)}
                     </span>
                   </span>
                 </div>
@@ -160,7 +161,7 @@ export function ReportList({
 
               <div className="flex shrink-0 items-center gap-1 pl-1">
                 <span className="text-sm font-extrabold text-[#1c4a38] tabular-nums whitespace-nowrap">
-                  {formatDistanceMeters(report.distanceMeters)}
+                  {formatDistanceMeters(report.distanceMeters, language)}
                 </span>
                 <ChevronRight
                   className="h-4 w-4 text-[#8b877c] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#1c4a38]"

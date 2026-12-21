@@ -8,6 +8,7 @@ import {
   STATUS_STYLES,
 } from '../types/report';
 import { formatDistanceMeters } from '../utils/geo';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface ReportsMapProps {
   center: GeoPoint;
@@ -36,6 +37,7 @@ export function ReportsMap({
   pickedLocation = null,
   onPickLocation,
 }: ReportsMapProps) {
+  const { language, t, tStatus, tAnomaly } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
@@ -175,7 +177,7 @@ export function ReportsMap({
     });
 
     const tooltipEl = document.createElement('div');
-    tooltipEl.textContent = 'Selected report location';
+    tooltipEl.textContent = t.mapSelectedLocationTooltip;
     draftMarker.bindTooltip(tooltipEl, {
       direction: 'top',
       offset: [0, -34],
@@ -183,7 +185,7 @@ export function ReportsMap({
     });
 
     draftMarker.addTo(draftLayer);
-  }, [isPickingLocation, pickedLocation]);
+  }, [isPickingLocation, pickedLocation, t.mapSelectedLocationTooltip]);
 
   // Fit bounds when explicitly triggered (initial load, location search, recenter)
   useEffect(() => {
@@ -215,7 +217,7 @@ export function ReportsMap({
         ? 'aas-marker-pin aas-marker-pin--selected'
         : 'aas-marker-pin';
       pin.style.backgroundColor = statusColor;
-      pin.setAttribute('aria-label', `${report.title}, ${report.status}`);
+      pin.setAttribute('aria-label', `${report.title}, ${tStatus(report.status)}`);
 
       const icon = L.divIcon({
         className: 'aas-marker-icon',
@@ -236,7 +238,7 @@ export function ReportsMap({
       const metaLine = document.createElement('div');
       metaLine.style.opacity = '0.82';
       metaLine.style.marginTop = '2px';
-      metaLine.textContent = `${report.status} · ${report.anomalyType} · ${formatDistanceMeters(report.distanceMeters)}`;
+      metaLine.textContent = `${tStatus(report.status)} · ${tAnomaly(report.anomalyType)} · ${formatDistanceMeters(report.distanceMeters, language)}`;
       tooltipContent.appendChild(titleLine);
       tooltipContent.appendChild(metaLine);
 
@@ -256,7 +258,7 @@ export function ReportsMap({
 
       marker.addTo(layer);
     });
-  }, [reports, selectedReportId]);
+  }, [reports, selectedReportId, language, tStatus, tAnomaly]);
 
   // Smoothly focus map when a report is selected from the list or "Center on map"
   useEffect(() => {
@@ -282,13 +284,13 @@ export function ReportsMap({
       <div
         ref={containerRef}
         className="h-full w-full"
-        aria-label="Interactive map of nearby animal anomaly reports"
+        aria-label={t.mapAria}
       />
 
       {isPickingLocation && (
         <div className="pointer-events-none absolute top-3 left-3 right-16 z-[450] flex justify-start sm:right-3 sm:justify-center">
           <div className="aas-modal-enter rounded-2xl border-2 border-[#e4654b]/35 bg-[#fffdf8]/96 px-4 py-2 text-xs font-bold text-[#1c4a38] shadow-md backdrop-blur-sm">
-            Tap anywhere on the map to drop the coral pin
+            {t.mapPickBanner}
           </div>
         </div>
       )}
@@ -296,8 +298,8 @@ export function ReportsMap({
       <button
         type="button"
         onClick={onRecenter}
-        title="Fit 2 km search area"
-        aria-label="Fit 2 km search area"
+        title={t.mapRecenterTitle}
+        aria-label={t.mapRecenterTitle}
         className="absolute top-3 right-3 z-[450] flex h-11 w-11 items-center justify-center rounded-2xl border border-[#dfd2bc] bg-[#fffdf8]/96 text-[#1c4a38] shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#e4eee8] active:scale-[0.96]"
       >
         <LocateFixed className="h-[19px] w-[19px]" strokeWidth={2.2} />

@@ -42,7 +42,6 @@ import {
   GeoPoint,
   LocationSource,
   NearbyReport,
-  PROVIDENCE_UNIVERSITY_LABEL,
   PROVIDENCE_UNIVERSITY_LOCATION,
   RatingPayload,
   REPORT_STATUS_ORDER,
@@ -62,6 +61,7 @@ import { MyReportsView } from './components/MyReportsView';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { DashboardView } from './components/DashboardView';
 import { AnimalIcon } from './components/AnimalIcon';
+import { useLanguage } from './i18n/LanguageContext';
 
 const HERO_ILLUSTRATION_URL =
   '/src/assets/images/wildlife_rescue_hero_1797864769902.jpg';
@@ -74,6 +74,9 @@ interface NoticeState {
 }
 
 export default function App() {
+  const { language, setLanguage, t, tStatus } = useLanguage();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
@@ -194,8 +197,8 @@ export default function App() {
         setNotice({
           tone: 'error',
           message: error.message.includes('permission')
-            ? 'Unable to load reports right now due to database permissions.'
-            : 'Could not load reports from the database. Please refresh and try again.',
+            ? tRef.current.noticePermissionsErr
+            : tRef.current.noticeLoadDbErr,
         });
       }
     );
@@ -204,13 +207,13 @@ export default function App() {
 
   const centerLabel =
     locationSource === 'device'
-      ? 'Your current location'
-      : PROVIDENCE_UNIVERSITY_LABEL;
+      ? t.locationCurrentLabel
+      : t.locationDefaultLabel;
 
   const userDisplayName = useMemo(() => {
     if (!user) return '';
-    return user.displayName || user.email?.split('@')[0] || 'Signed in';
-  }, [user]);
+    return user.displayName || user.email?.split('@')[0] || t.signedInFallback;
+  }, [user, t.signedInFallback]);
 
   const allReportsWithDistance = useMemo<NearbyReport[]>(() => {
     return allReports.map((report) => ({
@@ -299,20 +302,18 @@ export default function App() {
       if (addedCount > 0) {
         setNotice({
           tone: 'success',
-          message: `Added ${addedCount} sample ${
-            addedCount === 1 ? 'report' : 'reports'
-          } around Providence University, Taichung.`,
+          message: t.noticeAddedSamples(addedCount),
         });
       }
     } catch {
       setNotice({
         tone: 'error',
-        message: 'Could not add the sample reports. Please try again.',
+        message: t.noticeLoadSamplesErr,
       });
     } finally {
       setIsSeedingSamples(false);
     }
-  }, [isSeedingSamples]);
+  }, [isSeedingSamples, t]);
 
   const openCreateForm = useCallback(() => {
     setActiveTab('nearby');
@@ -357,14 +358,14 @@ export default function App() {
       }
       const message =
         code === 'auth/popup-blocked'
-          ? 'Your browser blocked the sign-in popup. Please allow popups and try again.'
-          : 'Could not sign in with Google. Please try again.';
+          ? t.noticePopupBlocked
+          : t.noticeSignInErr;
       setSignInError(message);
       setNotice({ tone: 'error', message });
     } finally {
       setIsSigningIn(false);
     }
-  }, [isSigningIn, pendingOpenReportForm, openCreateForm, handleSeedSamples]);
+  }, [isSigningIn, pendingOpenReportForm, openCreateForm, handleSeedSamples, t]);
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -379,10 +380,10 @@ export default function App() {
     } catch {
       setNotice({
         tone: 'error',
-        message: 'Could not sign out right now. Please try again.',
+        message: t.noticeSignOutErr,
       });
     }
-  }, []);
+  }, [t]);
 
   const handleReportButtonClick = useCallback(() => {
     if (!user) {
@@ -430,9 +431,7 @@ export default function App() {
     if (isLocating) return;
 
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-      applyFallbackLocation(
-        'Location services are not available in this browser. Showing Providence University, Taichung (24.2263, 120.5786) instead.'
-      );
+      applyFallbackLocation(t.noticeGeoUnavailable);
       return;
     }
 
@@ -456,13 +455,9 @@ export default function App() {
       },
       (error) => {
         if (error.code === error.PERMISSION_DENIED) {
-          applyFallbackLocation(
-            'Location access was denied. Using Providence University, Taichung (24.2263, 120.5786) as your current location.'
-          );
+          applyFallbackLocation(t.noticeGeoDenied);
         } else {
-          applyFallbackLocation(
-            'Could not determine your current location. Using Providence University, Taichung (24.2263, 120.5786) instead.'
-          );
+          applyFallbackLocation(t.noticeGeoFailed);
         }
       },
       {
@@ -471,7 +466,7 @@ export default function App() {
         maximumAge: 60000,
       }
     );
-  }, [isLocating, applyFallbackLocation]);
+  }, [isLocating, applyFallbackLocation, t]);
 
   const handleUseCurrentLocationForForm = useCallback(() => {
     if (isLocatingForForm) return;
@@ -479,8 +474,7 @@ export default function App() {
       setPickedLocation(PROVIDENCE_UNIVERSITY_LOCATION);
       setNotice({
         tone: 'warning',
-        message:
-          'Location services are unavailable. Using Providence University, Taichung (24.2263, 120.5786) as the pin location.',
+        message: t.noticeGeoFormUnavailable,
       });
       return;
     }
@@ -502,8 +496,7 @@ export default function App() {
         setPickedLocation(PROVIDENCE_UNIVERSITY_LOCATION);
         setNotice({
           tone: 'warning',
-          message:
-            'Could not read your current location. Placed the pin at Providence University, Taichung (24.2263, 120.5786).',
+          message: t.noticeGeoFormFailed,
         });
         setIsLocatingForForm(false);
       },
@@ -513,7 +506,7 @@ export default function App() {
         maximumAge: 60000,
       }
     );
-  }, [isLocatingForForm]);
+  }, [isLocatingForForm, t]);
 
   const handleUseProvidenceUniversity = useCallback(() => {
     setCenter(PROVIDENCE_UNIVERSITY_LOCATION);
@@ -568,7 +561,7 @@ export default function App() {
   const handleSubmitForm = useCallback(
     async (payload: ReportFormPayload) => {
       if (!user) {
-        throw new Error('Please sign in first to submit a report.');
+        throw new Error(t.formErrSignInRequired);
       }
 
       if (formMode === 'edit' && editingReport) {
@@ -579,7 +572,7 @@ export default function App() {
         setSelectedReportId(editingReport.id);
         setNotice({
           tone: 'success',
-          message: 'Report updated.',
+          message: t.noticeReportUpdated,
         });
         setFocusTrigger((prev) => ({
           reportId: editingReport.id,
@@ -605,7 +598,7 @@ export default function App() {
         setSelectedReportId(newId);
         setNotice({
           tone: 'success',
-          message: 'Report submitted with status New.',
+          message: t.noticeReportSubmitted,
         });
         setFocusTrigger((prev) => ({
           reportId: newId,
@@ -613,7 +606,7 @@ export default function App() {
         }));
       }
     },
-    [user, formMode, editingReport, center]
+    [user, formMode, editingReport, center, t]
   );
 
   const handleDeleteReport = useCallback(async (reportId: string) => {
@@ -624,25 +617,25 @@ export default function App() {
     setEditingReport(null);
     setNotice({
       tone: 'success',
-      message: 'Report deleted.',
+      message: t.noticeReportDeleted,
     });
-  }, []);
+  }, [t]);
 
   const handleSubmitRating = useCallback(
     async (reportId: string, payload: RatingPayload) => {
       await submitReportRating(reportId, payload);
       setNotice({
         tone: 'success',
-        message: 'Handling rating saved.',
+        message: t.noticeRatingSaved,
       });
     },
-    []
+    [t]
   );
 
   const handleConfirmSeen = useCallback(
     async (reportId: string) => {
       if (!user) {
-        throw new Error('Please sign in first to confirm this sighting.');
+        throw new Error(t.signInToConfirmErr);
       }
       await confirmReportSeen(reportId, user.uid);
       setConfirmedReportIds((prev) => ({
@@ -651,10 +644,10 @@ export default function App() {
       }));
       setNotice({
         tone: 'success',
-        message: 'Thanks for confirming you saw this animal too.',
+        message: t.confirmSeenSuccessNotice,
       });
     },
-    [user]
+    [user, t]
   );
 
   const handleSaveAdminHandling = useCallback(
@@ -711,14 +704,10 @@ export default function App() {
     [nearbyReports, selectedReportId]
   );
 
-  const locationSummary =
+  const locationSummary = t.summaryWithinRadius(
+    nearbyReports.length,
     locationSource === 'device'
-      ? `${nearbyReports.length} ${
-          nearbyReports.length === 1 ? 'report' : 'reports'
-        } within 2 km of your location`
-      : `${nearbyReports.length} ${
-          nearbyReports.length === 1 ? 'report' : 'reports'
-        } within 2 km of Providence University, Taichung`;
+  );
 
   const noticeStyles: Record<NoticeTone, string> = {
     warning: 'border-[#e8d29e] bg-[#fbf2dc] text-[#594418]',
@@ -730,26 +719,24 @@ export default function App() {
     <div className="flex min-h-dvh flex-col bg-[#faf5ec] text-[#1f241f]">
       {/* Warm sticky top bar */}
       <header className="sticky top-0 z-30 border-b border-[#e6dac4] bg-[#faf5ec]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => handleTabChange('nearby')}
-            className="flex min-w-0 items-center gap-2.5 text-left whitespace-nowrap shrink-0"
+            className="flex min-w-0 shrink items-center gap-2 text-left whitespace-nowrap sm:gap-2.5 lg:shrink-0"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#1c4a38] text-[#faf5ec] shadow-xs">
               <PawPrint className="h-4.5 w-4.5 text-[#f4a48f]" aria-hidden="true" />
             </span>
-            <span className="font-display truncate text-base font-semibold tracking-tight text-[#1c4a38] sm:text-xl">
-              <span className="sm:hidden">AAS Rescue</span>
-              <span className="hidden sm:inline">
-                AAS – Animal Anomaly Reporting
-              </span>
+            <span className="font-display truncate text-sm font-semibold tracking-tight text-[#1c4a38] sm:text-xl">
+              <span className="sm:hidden">{t.brandShort}</span>
+              <span className="hidden sm:inline">{t.brandFull}</span>
             </span>
           </button>
 
           {/* Desktop navigation tabs */}
           <nav
-            aria-label="Primary navigation"
+            aria-label={t.primaryNavAria}
             className="hidden items-center gap-1 rounded-2xl bg-[#f1e9da] p-1 md:flex"
           >
             <button
@@ -762,7 +749,7 @@ export default function App() {
                   : 'text-[#5b6258] hover:text-[#1c4a38]'
               }`}
             >
-              Nearby
+              {t.navNearby}
             </button>
 
             <button
@@ -775,7 +762,7 @@ export default function App() {
                   : 'text-[#5b6258] hover:text-[#1c4a38]'
               }`}
             >
-              Dashboard
+              {t.navDashboard}
             </button>
 
             {user && (
@@ -789,7 +776,7 @@ export default function App() {
                     : 'text-[#5b6258] hover:text-[#1c4a38]'
                 }`}
               >
-                <span>My reports</span>
+                <span>{t.navMyReports}</span>
                 <span className="text-xs text-[#7b786a] tabular-nums">
                   {myReports.length}
                 </span>
@@ -807,7 +794,7 @@ export default function App() {
                     : 'text-[#5b6258] hover:text-[#1c4a38]'
                 }`}
               >
-                <span>Admin</span>
+                <span>{t.navAdmin}</span>
                 <span className="text-xs text-[#7b786a] tabular-nums">
                   {allReports.length}
                 </span>
@@ -815,25 +802,56 @@ export default function App() {
             )}
           </nav>
 
-          {/* Right auth zone */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {/* Right language switch + auth zone */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <div
+              role="group"
+              aria-label={t.languageSwitchAria}
+              className="inline-flex shrink-0 items-center rounded-xl border border-[#dfd2bc] bg-[#f1e9da] p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                aria-pressed={language === 'en'}
+                className={`min-h-[30px] rounded-[9px] px-2 text-[11px] font-extrabold transition-all duration-150 whitespace-nowrap sm:min-h-[32px] sm:px-2.5 sm:text-xs ${
+                  language === 'en'
+                    ? 'bg-[#1c4a38] text-[#faf5ec] shadow-xs'
+                    : 'text-[#535c52] hover:text-[#1c4a38]'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('zh-TW')}
+                aria-pressed={language === 'zh-TW'}
+                className={`min-h-[30px] rounded-[9px] px-2 text-[11px] font-extrabold transition-all duration-150 whitespace-nowrap sm:min-h-[32px] sm:px-2.5 sm:text-xs ${
+                  language === 'zh-TW'
+                    ? 'bg-[#1c4a38] text-[#faf5ec] shadow-xs'
+                    : 'text-[#535c52] hover:text-[#1c4a38]'
+                }`}
+              >
+                繁中
+              </button>
+            </div>
+
             {!authReady ? (
               <div
-                className="h-9 w-20 animate-pulse rounded-xl bg-[#ede3d2]"
+                className="h-9 w-16 animate-pulse rounded-xl bg-[#ede3d2] sm:w-20"
                 aria-hidden="true"
               />
             ) : user ? (
               <>
-                <span className="max-w-[100px] truncate text-xs font-bold text-[#313a32] sm:max-w-[180px] sm:text-sm">
+                <span className="hidden max-w-[140px] truncate text-sm font-bold text-[#313a32] xl:inline">
                   {userDisplayName}
                 </span>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3 py-1.5 text-xs font-bold text-[#1c4a38] transition-all duration-150 hover:bg-[#e4eee8] sm:px-3.5 sm:text-sm whitespace-nowrap"
+                  className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-2.5 py-1.5 text-xs font-bold text-[#1c4a38] transition-all duration-150 hover:bg-[#e4eee8] sm:min-h-[40px] sm:px-3.5 sm:text-sm whitespace-nowrap"
                 >
                   <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-                  <span>Sign out</span>
+                  <span>{t.signOut}</span>
                 </button>
               </>
             ) : (
@@ -841,14 +859,14 @@ export default function App() {
                 type="button"
                 onClick={handleSignIn}
                 disabled={isSigningIn}
-                className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#1c4a38]/25 bg-[#fffdf8] px-3.5 py-1.5 text-xs font-bold text-[#1c4a38] transition-all duration-150 hover:bg-[#e4eee8] disabled:cursor-wait disabled:opacity-75 sm:px-4 sm:text-sm whitespace-nowrap"
+                className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-[#1c4a38]/25 bg-[#fffdf8] px-2.5 py-1.5 text-xs font-bold text-[#1c4a38] transition-all duration-150 hover:bg-[#e4eee8] disabled:cursor-wait disabled:opacity-75 sm:min-h-[40px] sm:px-4 sm:text-sm whitespace-nowrap"
               >
                 {isSigningIn ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin sm:h-4 sm:w-4" aria-hidden="true" />
                 ) : (
                   <LogIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                 )}
-                <span>{isSigningIn ? 'Signing in…' : 'Sign in'}</span>
+                <span>{isSigningIn ? t.signingIn : t.signIn}</span>
               </button>
             )}
           </div>
@@ -880,7 +898,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setNotice(null)}
-              aria-label="Dismiss notice"
+              aria-label={t.dismissNotice}
               className="-my-1 -mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-black/5"
             >
               <X className="h-4 w-4" />
@@ -894,17 +912,17 @@ export default function App() {
             {/* Playful Wildlife Rescue Hero Section */}
             {!isPickingLocation && (
               <section
-                aria-label="Welcome hero"
+                aria-label={t.heroAria}
                 className="aas-panel-enter aas-hero-shadow relative overflow-hidden rounded-[28px] bg-[#1c4a38] text-[#faf5ec]"
               >
                 <div className="grid items-stretch lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
                   <div className="flex flex-col justify-center gap-4 px-6 py-7 sm:px-9 sm:py-10 lg:px-11">
                     <div>
                       <h1 className="font-display text-3xl font-semibold leading-[1.12] tracking-tight text-[#faf5ec] [text-wrap:balance] sm:text-4xl lg:text-[42px]">
-                        Help animals in trouble near you
+                        {t.heroTitle}
                       </h1>
                       <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-[#dbe7df] sm:text-base">
-                        Spotted an injured, sick, trapped, or abandoned animal? Drop a pin on the map so neighbors and rescue teams can act quickly.
+                        {t.heroSubtitle}
                       </p>
                     </div>
 
@@ -915,7 +933,7 @@ export default function App() {
                         className="aas-coral-shadow inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-[#e4654b] px-7 py-3 text-base font-extrabold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#cf5238] active:scale-[0.98] whitespace-nowrap"
                       >
                         <Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-                        <span>Report an animal</span>
+                        <span>{t.heroReportCta}</span>
                       </button>
 
                       <button
@@ -930,7 +948,7 @@ export default function App() {
                           <LocateFixed className="h-4 w-4" aria-hidden="true" />
                         )}
                         <span>
-                          {isLocating ? 'Locating…' : 'Find nearby reports'}
+                          {isLocating ? t.heroLocating : t.heroFindNearby}
                         </span>
                       </button>
                     </div>
@@ -941,7 +959,7 @@ export default function App() {
                     {!heroImageFailed ? (
                       <img
                         src={HERO_ILLUSTRATION_URL}
-                        alt="Playful illustration of a dog, cat, bird, and turtle gathered in a sunlit green park"
+                        alt={t.heroImageAlt}
                         referrerPolicy="no-referrer"
                         onError={() => setHeroImageFailed(true)}
                         className="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
@@ -965,14 +983,14 @@ export default function App() {
                 <p className="text-sm font-bold text-[#1f241f]">
                   {locationSummary}
                   <span className="ml-2 text-xs font-medium text-[#6a685b]">
-                    · Sample entries end with (sample)
+                    {t.sampleSuffixHint}
                   </span>
                 </p>
 
                 <div
                   className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
                   role="group"
-                  aria-label="Filter reports by status"
+                  aria-label={t.filterByStatusAria}
                 >
                   <button
                     type="button"
@@ -984,7 +1002,7 @@ export default function App() {
                         : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f2eadc]'
                     }`}
                   >
-                    <span>All</span>
+                    <span>{t.filterAll}</span>
                     <span
                       className={`tabular-nums ${
                         activeStatusFilter === 'All'
@@ -1023,7 +1041,7 @@ export default function App() {
                           }}
                           aria-hidden="true"
                         />
-                        <span>{status}</span>
+                        <span>{tStatus(status)}</span>
                         <span
                           className={`tabular-nums ${
                             isActive ? 'text-[#faf5ec]/75' : 'text-[#787467]'
@@ -1041,7 +1059,7 @@ export default function App() {
             {/* Main map + rounded card list/details/form split */}
             <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-stretch xl:grid-cols-[minmax(0,1fr)_450px]">
               <section
-                aria-label="Nearby reports map"
+                aria-label={t.mapSectionAria}
                 className={`${
                   isPickingLocation
                     ? 'h-[300px] sm:h-[400px]'
@@ -1068,11 +1086,11 @@ export default function App() {
                 aria-label={
                   formMode
                     ? formMode === 'edit'
-                      ? 'Edit report'
-                      : 'Report an animal'
+                      ? t.panelEditReport
+                      : t.panelCreateReport
                     : selectedReport
-                      ? 'Selected report details'
-                      : 'Nearby reports list'
+                      ? t.panelSelectedDetails
+                      : t.panelNearbyList
                 }
                 className="aas-card-shadow flex flex-col overflow-hidden rounded-3xl border border-[#e6dac4] bg-[#fffdf8] lg:h-[calc(100dvh-210px)] lg:min-h-[540px] lg:max-h-[760px]"
               >
@@ -1081,13 +1099,13 @@ export default function App() {
                     <div className="flex shrink-0 items-center justify-between border-b border-[#efe6d6] px-5 py-3.5">
                       <h2 className="font-display text-lg font-semibold text-[#1f241f]">
                         {formMode === 'edit'
-                          ? 'Edit report'
-                          : 'Report an animal'}
+                          ? t.panelEditReport
+                          : t.panelCreateReport}
                       </h2>
                       <button
                         type="button"
                         onClick={handleCancelForm}
-                        aria-label="Close report form"
+                        aria-label={t.closeReportForm}
                         className="-mr-1.5 flex h-9 w-9 items-center justify-center rounded-xl text-[#5a6158] transition-colors hover:bg-[#f2eadc] hover:text-[#1c4a38]"
                       >
                         <X className="h-4 w-4" />
@@ -1119,10 +1137,10 @@ export default function App() {
                             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-sm font-bold text-[#1c4a38] transition-colors hover:bg-[#e4eee8]"
                           >
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                            <span>Back to list</span>
+                            <span>{t.backToList}</span>
                           </button>
                           <span className="text-xs font-semibold text-[#6a685b]">
-                            Report details
+                            {t.reportDetailsLabel}
                           </span>
                         </div>
 
@@ -1166,10 +1184,10 @@ export default function App() {
                     >
                       <div className="flex shrink-0 items-center justify-between border-b border-[#efe6d6] px-5 py-4">
                         <h2 className="font-display text-lg font-semibold text-[#1f241f]">
-                          Nearby reports
+                          {t.nearbyListTitle}
                         </h2>
                         <span className="text-xs font-semibold text-[#6a685b]">
-                          Nearest to farthest
+                          {t.nearestToFarthest}
                         </span>
                       </div>
 
@@ -1211,7 +1229,7 @@ export default function App() {
             />
 
             <section
-              aria-label="Selected report details"
+              aria-label={t.panelSelectedDetails}
               className="aas-card-shadow hidden overflow-hidden rounded-3xl border border-[#e6dac4] bg-[#fffdf8] lg:block"
             >
               {selectedReport ? (
@@ -1241,7 +1259,7 @@ export default function App() {
                 </div>
               ) : (
                 <div className="px-6 py-12 text-center text-sm font-medium text-[#5a6158]">
-                  Select a report to view details, edit while New, navigate, or rate handling once Resolved.
+                  {t.selectReportHint}
                 </div>
               )}
             </section>
@@ -1269,7 +1287,7 @@ export default function App() {
 
       {/* Mobile bottom navigation bar */}
       <nav
-        aria-label="Mobile navigation"
+        aria-label={t.mobileNavAria}
         className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#e6dac4] bg-[#fffdf8]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         <div
@@ -1288,7 +1306,9 @@ export default function App() {
             }`}
           >
             <Compass className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
-            <span className="text-[10.5px] font-bold tracking-tight">Nearby</span>
+            <span className="text-[10.5px] font-bold tracking-tight">
+              {t.navNearby}
+            </span>
           </button>
 
           <button
@@ -1303,7 +1323,7 @@ export default function App() {
           >
             <BarChart3 className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
             <span className="text-[10.5px] font-bold tracking-tight">
-              Dashboard
+              {t.navDashboard}
             </span>
           </button>
 
@@ -1314,7 +1334,7 @@ export default function App() {
           >
             <PlusCircle className="h-[24px] w-[24px]" strokeWidth={2.3} aria-hidden="true" />
             <span className="text-[10.5px] font-extrabold tracking-tight">
-              Report
+              {t.navReportShort}
             </span>
           </button>
 
@@ -1334,7 +1354,7 @@ export default function App() {
               aria-hidden="true"
             />
             <span className="text-[10.5px] font-bold tracking-tight">
-              My reports
+              {t.navMyReports}
             </span>
           </button>
 
@@ -1355,7 +1375,7 @@ export default function App() {
                 aria-hidden="true"
               />
               <span className="text-[10.5px] font-bold tracking-tight">
-                Admin
+                {t.navAdmin}
               </span>
             </button>
           )}

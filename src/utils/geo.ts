@@ -21,36 +21,52 @@ export function calculateDistanceMeters(a: GeoPoint, b: GeoPoint): number {
   return Math.round(EARTH_RADIUS_METERS * c);
 }
 
-/** Formats distance in meters (as requested) with clear grouping for 1,000+ m. */
-export function formatDistanceMeters(meters: number): string {
-  return `${meters.toLocaleString('en-US')} m`;
+/** Formats distance in meters (localized unit) with clear grouping for 1,000+ m. */
+export function formatDistanceMeters(
+  meters: number,
+  language: 'en' | 'zh-TW' = 'en'
+): string {
+  const formatted = meters.toLocaleString(
+    language === 'zh-TW' ? 'zh-TW' : 'en-US'
+  );
+  return language === 'zh-TW' ? `${formatted} 公尺` : `${formatted} m`;
 }
 
 /** Formats ISO timestamp as a concise relative time string. */
-export function formatRelativeTime(isoString: string): string {
+export function formatRelativeTime(
+  isoString: string,
+  language: 'en' | 'zh-TW' = 'en'
+): string {
   const now = Date.now();
   const then = new Date(isoString).getTime();
   const diffMs = now - then;
   if (diffMs < 45000) {
-    return 'Just now';
+    return language === 'zh-TW' ? '剛剛' : 'Just now';
   }
   const diffMinutes = Math.max(1, Math.round(diffMs / 60000));
 
   if (diffMinutes < 60) {
-    return `${diffMinutes} min ago`;
+    return language === 'zh-TW'
+      ? `${diffMinutes} 分鐘前`
+      : `${diffMinutes} min ago`;
   }
   const diffHours = Math.round(diffMinutes / 60);
   if (diffHours < 24) {
+    if (language === 'zh-TW') return `${diffHours} 小時前`;
     return diffHours === 1 ? '1 hour ago' : `${diffHours} hours ago`;
   }
   const diffDays = Math.round(diffHours / 24);
+  if (language === 'zh-TW') return `${diffDays} 天前`;
   return diffDays === 1 ? '1 day ago' : `${diffDays} days ago`;
 }
 
-/** Formats ISO timestamp as readable English date and time. */
-export function formatAbsoluteTime(isoString: string): string {
+/** Formats ISO timestamp as readable date and time. */
+export function formatAbsoluteTime(
+  isoString: string,
+  language: 'en' | 'zh-TW' = 'en'
+): string {
   const date = new Date(isoString);
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(language === 'zh-TW' ? 'zh-TW' : 'en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

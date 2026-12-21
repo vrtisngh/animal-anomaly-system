@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { LogIn, X } from 'lucide-react';
 import { AnimalIcon } from './AnimalIcon';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface SignInPromptModalProps {
   isOpen: boolean;
@@ -17,6 +18,8 @@ export function SignInPromptModal({
   onSignIn,
   onClose,
 }: SignInPromptModalProps) {
+  const { t } = useLanguage();
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKey = (event: KeyboardEvent) => {
@@ -45,7 +48,7 @@ export function SignInPromptModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close sign-in dialog"
+          aria-label={t.signInDialogCloseAria}
           className="absolute top-3.5 right-3.5 flex h-10 w-10 items-center justify-center rounded-full text-[#5a6158] transition-colors hover:bg-[#f2eadc] hover:text-[#1c4a38]"
         >
           <X className="h-5 w-5" />
@@ -61,10 +64,10 @@ export function SignInPromptModal({
           id="signin-prompt-title"
           className="font-display pr-6 text-2xl font-semibold tracking-tight text-[#1f241f]"
         >
-          Sign in to help
+          {t.signInPromptTitle}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-[#5a6158]">
-          Anyone can explore nearby wildlife reports. Sign in with your Google account to submit a report, track your submissions, or rate rescue handling.
+          {t.signInPromptDesc}
         </p>
 
         {errorMessage && (
@@ -81,14 +84,14 @@ export function SignInPromptModal({
             className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#1c4a38] px-5 py-2.5 text-sm font-bold text-[#faf5ec] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#15392b] active:scale-[0.98] disabled:cursor-wait disabled:opacity-80"
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            <span>{isSigningIn ? 'Signing in…' : 'Sign in with Google'}</span>
+            <span>{isSigningIn ? t.signingIn : t.signInWithGoogle}</span>
           </button>
           <button
             type="button"
             onClick={onClose}
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-2xl px-4 py-2 text-sm font-semibold text-[#5a6158] transition-colors hover:bg-[#f2eadc] hover:text-[#1f241f]"
           >
-            Keep browsing
+            {t.keepBrowsing}
           </button>
         </div>
       </div>

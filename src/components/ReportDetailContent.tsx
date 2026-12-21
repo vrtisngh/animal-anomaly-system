@@ -30,6 +30,7 @@ import {
 import { AnimalIcon } from './AnimalIcon';
 import { StatusTimeline } from './StatusTimeline';
 import { ReportCommentsSection } from './ReportCommentsSection';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface ReportDetailContentProps {
   report: NearbyReport;
@@ -68,6 +69,8 @@ export function ReportDetailContent({
   onRequestSignIn,
   showDistance = true,
 }: ReportDetailContentProps) {
+  const { language, t, tStatus, tUrgency, tAnomaly, tAnimal, tTeam } =
+    useLanguage();
   const isSignedIn = Boolean(currentUser);
   const statusStyle = STATUS_STYLES[report.status];
   const urgencyStyle = URGENCY_STYLES[report.urgency];
@@ -106,9 +109,7 @@ export function ReportDetailContent({
       await onConfirmSeen();
     } catch (error) {
       setConfirmError(
-        error instanceof Error
-          ? error.message
-          : 'Could not save your confirmation. Please try again.'
+        error instanceof Error ? error.message : t.confirmSeenErr
       );
     } finally {
       setIsConfirmingSeen(false);
@@ -122,9 +123,7 @@ export function ReportDetailContent({
       await onDelete();
     } catch (error) {
       setDeleteError(
-        error instanceof Error
-          ? error.message
-          : 'Could not delete this report.'
+        error instanceof Error ? error.message : t.formErrDeleteReport
       );
       setIsDeleting(false);
     }
@@ -137,7 +136,7 @@ export function ReportDetailContent({
     if (ratingValue < 1 || ratingValue > 5) {
       setRatingMessage({
         tone: 'error',
-        text: 'Please choose 1 to 5 stars.',
+        text: t.ratingChooseStarsErr,
       });
       return;
     }
@@ -150,15 +149,12 @@ export function ReportDetailContent({
       });
       setRatingMessage({
         tone: 'success',
-        text: report.rating ? 'Rating updated.' : 'Thank you for your rating.',
+        text: report.rating ? t.ratingUpdatedMsg : t.ratingSavedMsg,
       });
     } catch (error) {
       setRatingMessage({
         tone: 'error',
-        text:
-          error instanceof Error
-            ? error.message
-            : 'Could not save your rating. Please try again.',
+        text: error instanceof Error ? error.message : t.ratingSaveErr,
       });
     } finally {
       setIsSavingRating(false);
@@ -179,14 +175,17 @@ export function ReportDetailContent({
               style={{ backgroundColor: statusStyle.color }}
               aria-hidden="true"
             />
-            <span className={statusStyle.textClass}>{report.status}</span>
+            <span className={statusStyle.textClass}>
+              {tStatus(report.status)}
+            </span>
             {showDistance && (
               <>
                 <span className="text-[#c5b69d]" aria-hidden="true">
                   ·
                 </span>
                 <span className="text-[#5a6158] tabular-nums">
-                  {formatDistanceMeters(report.distanceMeters)} away
+                  {formatDistanceMeters(report.distanceMeters, language)}{' '}
+                  {t.awaySuffix}
                 </span>
               </>
             )}
@@ -195,7 +194,9 @@ export function ReportDetailContent({
                 <span className="text-[#c5b69d]" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-[#1c4a38]">{report.assignedTeam}</span>
+                <span className="text-[#1c4a38]">
+                  {tTeam(report.assignedTeam)}
+                </span>
               </>
             )}
           </div>
@@ -218,53 +219,67 @@ export function ReportDetailContent({
 
       <dl className="grid grid-cols-2 gap-x-5 gap-y-4 rounded-2xl bg-[#f5eee1] p-4 text-sm">
         <div>
-          <dt className="text-xs font-semibold text-[#6a685b]">Animal type</dt>
+          <dt className="text-xs font-semibold text-[#6a685b]">
+            {t.animalTypeLabel}
+          </dt>
           <dd className="mt-0.5 font-bold text-[#1f241f]">
-            {report.animalType}
+            {tAnimal(report.animalType)}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-[#6a685b]">Anomaly type</dt>
+          <dt className="text-xs font-semibold text-[#6a685b]">
+            {t.anomalyTypeLabel}
+          </dt>
           <dd className="mt-0.5 font-bold text-[#1f241f]">
-            {report.anomalyType}
+            {tAnomaly(report.anomalyType)}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-[#6a685b]">Urgency</dt>
+          <dt className="text-xs font-semibold text-[#6a685b]">
+            {t.urgencyLabel}
+          </dt>
           <dd className="mt-0.5 flex items-center gap-1.5 font-bold text-[#1f241f]">
             <span
               className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: urgencyStyle.color }}
               aria-hidden="true"
             />
-            <span className={urgencyStyle.textClass}>{report.urgency}</span>
+            <span className={urgencyStyle.textClass}>
+              {tUrgency(report.urgency)}
+            </span>
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-[#6a685b]">Status</dt>
+          <dt className="text-xs font-semibold text-[#6a685b]">
+            {t.statusLabel}
+          </dt>
           <dd className="mt-0.5 flex items-center gap-1.5 font-bold text-[#1f241f]">
             <span
               className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: statusStyle.color }}
               aria-hidden="true"
             />
-            {report.status}
+            {tStatus(report.status)}
           </dd>
         </div>
         <div className="col-span-2 border-t border-[#e5d9c4] pt-3">
           <dt className="text-xs font-semibold text-[#6a685b]">
-            {showDistance ? 'Distance from you' : 'Assigned team'}
+            {showDistance ? t.distanceFromYou : t.assignedTeamLabel}
           </dt>
           <dd className="mt-0.5 font-bold text-[#1c4a38] tabular-nums">
             {showDistance
-              ? formatDistanceMeters(report.distanceMeters)
-              : report.assignedTeam || 'Unassigned'}
+              ? formatDistanceMeters(report.distanceMeters, language)
+              : report.assignedTeam
+                ? tTeam(report.assignedTeam)
+                : t.unassigned}
           </dd>
         </div>
       </dl>
 
       <div>
-        <h3 className="text-xs font-bold text-[#6a685b]">Description</h3>
+        <h3 className="text-xs font-bold text-[#6a685b]">
+          {t.descriptionLabel}
+        </h3>
         <p className="mt-1.5 text-[15px] leading-relaxed text-[#2c312b]">
           {report.description}
         </p>
@@ -278,13 +293,13 @@ export function ReportDetailContent({
         <div className="rounded-2xl border border-[#cde0d4] bg-[#e8f2ec] p-4 text-sm">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#1c4a38]">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Rescue handling update</span>
+            <span>{t.rescueHandlingUpdate}</span>
           </div>
           {report.assignedTeam && (
             <p className="mt-1.5 text-xs font-semibold text-[#2d4a3d]">
-              Assigned team:{' '}
+              {t.assignedTeamLabel}:{' '}
               <span className="font-bold text-[#1c4a38]">
-                {report.assignedTeam}
+                {tTeam(report.assignedTeam)}
               </span>
             </p>
           )}
@@ -303,7 +318,9 @@ export function ReportDetailContent({
             aria-hidden="true"
           />
           <div>
-            <div className="text-xs font-semibold text-[#6a685b]">Address</div>
+            <div className="text-xs font-semibold text-[#6a685b]">
+              {t.addressLabel}
+            </div>
             <div className="mt-0.5 leading-snug text-[#1f241f]">
               {report.address}
             </div>
@@ -320,15 +337,15 @@ export function ReportDetailContent({
           />
           <div>
             <div className="text-xs font-semibold text-[#6a685b]">
-              Reported time
+              {t.reportedTimeLabel}
             </div>
             <div className="mt-0.5 text-[#1f241f]">
-              {formatRelativeTime(report.createdAt)}
+              {formatRelativeTime(report.createdAt, language)}
               <span className="mx-1.5 text-[#c5b69d]" aria-hidden="true">
                 ·
               </span>
               <span className="text-[#5a6158]">
-                {formatAbsoluteTime(report.createdAt)}
+                {formatAbsoluteTime(report.createdAt, language)}
               </span>
             </div>
           </div>
@@ -341,7 +358,7 @@ export function ReportDetailContent({
           />
           <div>
             <div className="text-xs font-semibold text-[#6a685b]">
-              Reported by
+              {t.reportedByLabel}
             </div>
             <div className="mt-0.5 font-semibold text-[#1f241f]">
               {report.reporterName}
@@ -357,16 +374,14 @@ export function ReportDetailContent({
           className="rounded-2xl border border-[#e8d9b5] bg-[#fbf3e1] p-4"
         >
           <h3 className="font-display text-base font-semibold text-[#1f241f]">
-            {report.rating ? 'Update your rating' : 'Rate the handling'}
+            {report.rating ? t.rateTitleUpdate : t.rateTitleNew}
           </h3>
-          <p className="mt-0.5 text-xs text-[#5d5948]">
-            Share how this resolved rescue was handled (1–5 stars).
-          </p>
+          <p className="mt-0.5 text-xs text-[#5d5948]">{t.rateSubtitle}</p>
 
           <div
             className="mt-2.5 flex items-center gap-0.5"
             role="radiogroup"
-            aria-label="Rate handling from 1 to 5 stars"
+            aria-label={t.rateGroupAria}
             onMouseLeave={() => setHoverRating(0)}
           >
             {[1, 2, 3, 4, 5].map((star) => {
@@ -377,7 +392,7 @@ export function ReportDetailContent({
                   type="button"
                   role="radio"
                   aria-checked={ratingValue === star}
-                  aria-label={`Rate ${star} ${star === 1 ? 'star' : 'stars'}`}
+                  aria-label={t.rateStarAria(star)}
                   onClick={() => setRatingValue(star)}
                   onMouseEnter={() => setHoverRating(star)}
                   className="flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 hover:scale-110 hover:bg-[#f2e5c6]"
@@ -405,7 +420,10 @@ export function ReportDetailContent({
                 htmlFor={`feedback-${report.id}`}
                 className="text-xs font-bold text-[#3a362b]"
               >
-                Feedback <span className="font-normal text-[#746d5b]">(optional)</span>
+                {t.feedbackLabel}{' '}
+                <span className="font-normal text-[#746d5b]">
+                  {t.optionalLabel}
+                </span>
               </label>
               <span className="text-xs text-[#6e6754] tabular-nums">
                 {feedbackValue.length}/{REPORT_LIMITS.feedbackMax}
@@ -417,7 +435,7 @@ export function ReportDetailContent({
               maxLength={REPORT_LIMITS.feedbackMax}
               value={feedbackValue}
               onChange={(e) => setFeedbackValue(e.target.value)}
-              placeholder="Share a quick note about the response…"
+              placeholder={t.feedbackPlaceholder}
               className="mt-1.5 w-full resize-none rounded-xl border border-[#dfd1ae] bg-[#fffdf8] px-3 py-2 text-sm text-[#1f241f] placeholder:text-[#8c8573] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
             />
           </div>
@@ -444,10 +462,10 @@ export function ReportDetailContent({
             )}
             <span>
               {isSavingRating
-                ? 'Saving…'
+                ? t.saving
                 : report.rating
-                  ? 'Update rating'
-                  : 'Submit rating'}
+                  ? t.updateRatingBtn
+                  : t.submitRatingBtn}
             </span>
           </button>
         </form>
@@ -457,11 +475,11 @@ export function ReportDetailContent({
           <div className="rounded-2xl border border-[#e8d9b5] bg-[#fbf3e1] p-4 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#5d5948]">
-                Reporter rating
+                {t.reporterRatingTitle}
               </span>
               <div
                 className="flex items-center gap-0.5"
-                aria-label={`Rated ${report.rating} out of 5 stars`}
+                aria-label={t.ratedAria(report.rating)}
               >
                 {[1, 2, 3, 4, 5].map((star) => (
                   <Star
@@ -515,10 +533,10 @@ export function ReportDetailContent({
                 )}
                 <span>
                   {isConfirmingSeen
-                    ? 'Confirming…'
+                    ? t.confirming
                     : hasConfirmedSeen
-                      ? 'You saw this too'
-                      : 'I saw this too'}
+                      ? t.youSawThisToo
+                      : t.iSawThisToo}
                 </span>
               </span>
               <span
@@ -543,13 +561,11 @@ export function ReportDetailContent({
               <Eye className="h-4 w-4 text-[#1c4a38]" aria-hidden="true" />
               <span className="tabular-nums">
                 {report.seenCount === 0
-                  ? 'No extra sightings confirmed yet'
-                  : `${report.seenCount} ${
-                      report.seenCount === 1 ? 'person' : 'people'
-                    } saw this too`}
+                  ? t.noExtraSightings
+                  : t.peopleSawThisToo(report.seenCount)}
               </span>
             </span>
-            <span className="text-[#6a685b]">Sign in to confirm</span>
+            <span className="text-[#6a685b]">{t.signInToConfirm}</span>
           </div>
         )}
       </div>
@@ -564,7 +580,7 @@ export function ReportDetailContent({
             className="aas-coral-shadow inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl bg-[#e4654b] px-3 py-2.5 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#cf5238] active:scale-[0.98] whitespace-nowrap"
           >
             <Navigation className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Navigate</span>
+            <span>{t.navigate}</span>
             <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-85" aria-hidden="true" />
           </a>
 
@@ -574,7 +590,7 @@ export function ReportDetailContent({
             className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border border-[#d6c9b2] bg-[#fffdf8] px-3 py-2.5 text-sm font-bold text-[#1c4a38] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#e4eee8] active:scale-[0.98] whitespace-nowrap"
           >
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Show on map</span>
+            <span>{t.showOnMap}</span>
           </button>
         </div>
 
@@ -586,7 +602,7 @@ export function ReportDetailContent({
               className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#1f241f] transition-colors hover:bg-[#f2eadc]"
             >
               <Pencil className="h-4 w-4" aria-hidden="true" />
-              <span>Edit</span>
+              <span>{t.edit}</span>
             </button>
             <button
               type="button"
@@ -594,7 +610,7 @@ export function ReportDetailContent({
               className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl border border-[#ecc4bc] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#b53728] transition-colors hover:bg-[#fbe9e4]"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-              <span>Delete</span>
+              <span>{t.delete}</span>
             </button>
           </div>
         )}
@@ -602,7 +618,7 @@ export function ReportDetailContent({
         {canManage && confirmingDelete && (
           <div className="rounded-2xl border border-[#ecc4bc] bg-[#fbe9e4] p-3.5">
             <p className="text-xs font-bold text-[#8a281c]">
-              Delete this report permanently?
+              {t.confirmDeleteTitle}
             </p>
             {deleteError && (
               <p className="mt-1.5 text-xs text-[#b53728]">{deleteError}</p>
@@ -614,7 +630,7 @@ export function ReportDetailContent({
                 disabled={isDeleting}
                 className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-[#dfd2bc] bg-[#fffdf8] px-3 text-xs font-bold text-[#1f241f] transition-colors hover:bg-[#f2eadc] disabled:opacity-60"
               >
-                Cancel
+                {t.cancel}
               </button>
               <button
                 type="button"
@@ -625,7 +641,7 @@ export function ReportDetailContent({
                 {isDeleting && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 )}
-                <span>{isDeleting ? 'Deleting…' : 'Confirm delete'}</span>
+                <span>{isDeleting ? t.deleting : t.confirmDeleteBtn}</span>
               </button>
             </div>
           </div>
@@ -633,7 +649,7 @@ export function ReportDetailContent({
 
         {isOwnerLocked && (
           <p className="text-center text-xs text-[#6a685b]">
-            Editing and deleting are only available while status is New.
+            {t.ownerLockedHint}
           </p>
         )}
       </div>

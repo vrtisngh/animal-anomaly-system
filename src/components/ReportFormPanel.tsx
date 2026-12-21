@@ -28,6 +28,7 @@ import {
 } from '../utils/geo';
 import { resizeImageToJpegDataUrl } from '../utils/image';
 import { AnimalIcon } from './AnimalIcon';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const DUPLICATE_CHECK_RADIUS_METERS = 100;
 
@@ -57,6 +58,7 @@ export function ReportFormPanel({
   onSubmit,
   onCancel,
 }: ReportFormPanelProps) {
+  const { language, t, tStatus, tUrgency, tAnomaly, tAnimal } = useLanguage();
   const isEditing = mode === 'edit' && Boolean(initialReport);
 
   const [title, setTitle] = useState(initialReport?.title ?? '');
@@ -142,9 +144,7 @@ export function ReportFormPanel({
       setPhoto(dataUrl);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Could not process the selected photo.'
+        error instanceof Error ? error.message : t.formErrPhotoProcess
       );
     } finally {
       setIsResizingPhoto(false);
@@ -166,39 +166,31 @@ export function ReportFormPanel({
     setErrorMessage(null);
 
     if (!pickedLocation) {
-      setErrorMessage(
-        'Tap the map to choose the location, or use your current location.'
-      );
+      setErrorMessage(t.formErrNoLocation);
       return;
     }
 
     const trimmedDescription = description.trim();
     if (trimmedDescription.length < REPORT_LIMITS.descriptionMin) {
-      setErrorMessage(
-        `Please write a brief description (at least ${REPORT_LIMITS.descriptionMin} characters).`
-      );
+      setErrorMessage(t.formErrDescriptionMin(REPORT_LIMITS.descriptionMin));
       return;
     }
 
     if (trimmedDescription.length > REPORT_LIMITS.descriptionMax) {
-      setErrorMessage(
-        `Description must be ${REPORT_LIMITS.descriptionMax} characters or fewer.`
-      );
+      setErrorMessage(t.formErrDescriptionMax(REPORT_LIMITS.descriptionMax));
       return;
     }
 
     const animalValue = effectiveAnimalType.trim();
     if (animalValue.length < REPORT_LIMITS.animalTypeMin) {
-      setErrorMessage('Please choose or enter an animal type.');
+      setErrorMessage(t.formErrAnimalType);
       return;
     }
 
     const generatedTitle = `${anomalyType} ${animalValue.toLowerCase()}`;
     const finalTitle = title.trim() || generatedTitle;
     if (finalTitle.length < REPORT_LIMITS.titleMin) {
-      setErrorMessage(
-        `Title must be at least ${REPORT_LIMITS.titleMin} characters.`
-      );
+      setErrorMessage(t.formErrTitleMin(REPORT_LIMITS.titleMin));
       return;
     }
 
@@ -260,9 +252,7 @@ export function ReportFormPanel({
     } catch (error) {
       setPendingDuplicate(null);
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Could not save the report. Please try again.'
+        error instanceof Error ? error.message : t.formErrSaveReport
       );
     } finally {
       setIsSubmitting(false);
@@ -285,12 +275,14 @@ export function ReportFormPanel({
             />
             <div>
               <div className="text-xs font-bold text-[#1c4a38]">
-                {pickedLocation ? 'Selected location' : 'Choose a location'}
+                {pickedLocation
+                  ? t.selectedLocationLabel
+                  : t.chooseLocationLabel}
               </div>
               <div className="mt-0.5 font-mono text-xs text-[#3b5748] tabular-nums">
                 {pickedLocation
                   ? formatCoordinates(pickedLocation.lat, pickedLocation.lng)
-                  : 'Tap anywhere on the map to drop pin'}
+                  : t.tapMapHint}
               </div>
             </div>
           </div>
@@ -306,7 +298,7 @@ export function ReportFormPanel({
             ) : (
               <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>Use current</span>
+            <span>{t.useCurrentLocation}</span>
           </button>
         </div>
       </div>
@@ -314,7 +306,7 @@ export function ReportFormPanel({
       {/* Animal type picker with playful icons */}
       <fieldset>
         <legend className="text-xs font-bold text-[#3c433b]">
-          Animal type
+          {t.animalTypeLabel}
         </legend>
         <div className="mt-1.5 grid grid-cols-4 gap-2">
           {ANIMAL_TYPE_OPTIONS.map((option) => {
@@ -332,7 +324,7 @@ export function ReportFormPanel({
                 }`}
               >
                 <AnimalIcon animalType={option} size="xs" />
-                <span className="truncate">{option}</span>
+                <span className="truncate">{tAnimal(option)}</span>
               </button>
             );
           })}
@@ -344,7 +336,7 @@ export function ReportFormPanel({
             value={customAnimalType}
             onChange={(e) => setCustomAnimalType(e.target.value)}
             maxLength={REPORT_LIMITS.animalTypeMax}
-            placeholder="Specify animal (e.g., Fox, Duck, Hedgehog)"
+            placeholder={t.customAnimalPlaceholder}
             className="mt-2.5 min-h-[46px] w-full rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 text-sm text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
           />
         )}
@@ -353,7 +345,7 @@ export function ReportFormPanel({
       {/* Anomaly type */}
       <fieldset>
         <legend className="text-xs font-bold text-[#3c433b]">
-          What happened?
+          {t.whatHappenedLabel}
         </legend>
         <div className="mt-1.5 grid grid-cols-3 gap-1.5">
           {ANOMALY_TYPES.map((type) => {
@@ -370,7 +362,7 @@ export function ReportFormPanel({
                     : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f4ecdf]'
                 }`}
               >
-                {type}
+                {tAnomaly(type)}
               </button>
             );
           })}
@@ -380,7 +372,7 @@ export function ReportFormPanel({
       {/* Urgency */}
       <fieldset>
         <legend className="text-xs font-bold text-[#3c433b]">
-          Urgency
+          {t.urgencyLabel}
         </legend>
         <div className="mt-1.5 grid grid-cols-3 gap-1.5">
           {URGENCY_LEVELS.map((level) => {
@@ -408,7 +400,7 @@ export function ReportFormPanel({
                   }}
                   aria-hidden="true"
                 />
-                <span>{level}</span>
+                <span>{tUrgency(level)}</span>
               </button>
             );
           })}
@@ -422,7 +414,7 @@ export function ReportFormPanel({
             htmlFor="report-description"
             className="text-xs font-bold text-[#3c433b]"
           >
-            Description
+            {t.descriptionLabel}
           </label>
           <span
             className={`text-xs tabular-nums ${
@@ -440,7 +432,7 @@ export function ReportFormPanel({
           maxLength={REPORT_LIMITS.descriptionMax}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Describe the animal's condition and nearby landmarks…"
+          placeholder={t.descriptionPlaceholder}
           className="mt-1.5 w-full resize-none rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 py-2.5 text-sm leading-relaxed text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
         />
       </div>
@@ -451,7 +443,8 @@ export function ReportFormPanel({
           htmlFor="report-title"
           className="block text-xs font-bold text-[#3c433b]"
         >
-          Title <span className="font-normal text-[#787467]">(optional)</span>
+          {t.titleLabel}{' '}
+          <span className="font-normal text-[#787467]">{t.optionalLabel}</span>
         </label>
         <input
           id="report-title"
@@ -459,7 +452,11 @@ export function ReportFormPanel({
           maxLength={REPORT_LIMITS.titleMax}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={`${anomalyType} ${effectiveAnimalType.toLowerCase()}`}
+          placeholder={
+            language === 'zh-TW'
+              ? `${tAnomaly(anomalyType)}${tAnimal(effectiveAnimalType)}`
+              : `${anomalyType} ${effectiveAnimalType.toLowerCase()}`
+          }
           className="mt-1.5 min-h-[46px] w-full rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 text-sm text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
         />
       </div>
@@ -470,8 +467,8 @@ export function ReportFormPanel({
           htmlFor="report-address"
           className="block text-xs font-bold text-[#3c433b]"
         >
-          Address or landmark{' '}
-          <span className="font-normal text-[#787467]">(optional)</span>
+          {t.addressOrLandmarkLabel}{' '}
+          <span className="font-normal text-[#787467]">{t.optionalLabel}</span>
         </label>
         <input
           id="report-address"
@@ -479,7 +476,7 @@ export function ReportFormPanel({
           maxLength={REPORT_LIMITS.addressMax}
           value={address}
           onChange={(e) => setAddress(e.target.value)}
-          placeholder="e.g., Near Main Gate bus stop, Taiwan Blvd"
+          placeholder={t.addressPlaceholder}
           className="mt-1.5 min-h-[46px] w-full rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 text-sm text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
         />
       </div>
@@ -487,10 +484,8 @@ export function ReportFormPanel({
       {/* Optional Photo attachment */}
       <div>
         <span className="block text-xs font-bold text-[#3c433b]">
-          Photo{' '}
-          <span className="font-normal text-[#787467]">
-            (optional, max 800 px wide)
-          </span>
+          {t.photoLabel}{' '}
+          <span className="font-normal text-[#787467]">{t.photoHint}</span>
         </span>
 
         <input
@@ -506,12 +501,12 @@ export function ReportFormPanel({
           <div className="mt-1.5 overflow-hidden rounded-2xl border border-[#e2d5be] bg-[#f4ede0]">
             <img
               src={photo}
-              alt="Attached animal report preview"
+              alt={t.photoLabel}
               className="max-h-48 w-full object-cover"
             />
             <div className="flex items-center justify-between px-3.5 py-2">
               <span className="text-xs font-semibold text-[#5a6158]">
-                JPEG ready to save
+                {t.photoReady}
               </span>
               <button
                 type="button"
@@ -519,7 +514,7 @@ export function ReportFormPanel({
                 className="inline-flex min-h-[36px] items-center gap-1 rounded-xl px-2.5 text-xs font-bold text-[#b53728] transition-colors hover:bg-[#fbe9e4]"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Remove</span>
+                <span>{t.removePhoto}</span>
               </button>
             </div>
           </div>
@@ -534,12 +529,12 @@ export function ReportFormPanel({
                   className="h-4 w-4 animate-spin text-[#1c4a38]"
                   aria-hidden="true"
                 />
-                <span>Resizing photo…</span>
+                <span>{t.resizingPhoto}</span>
               </>
             ) : (
               <>
                 <Camera className="h-4 w-4 text-[#e4654b]" aria-hidden="true" />
-                <span>Attach one photo</span>
+                <span>{t.attachOnePhoto}</span>
               </>
             )}
           </label>
@@ -562,7 +557,7 @@ export function ReportFormPanel({
           disabled={isSubmitting}
           className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-4 py-2.5 text-sm font-bold text-[#3f463d] transition-colors hover:bg-[#f2eadc] disabled:opacity-60"
         >
-          Cancel
+          {t.cancel}
         </button>
         <button
           type="submit"
@@ -575,11 +570,11 @@ export function ReportFormPanel({
           <span>
             {isSubmitting
               ? isEditing
-                ? 'Saving…'
-                : 'Submitting…'
+                ? t.saving
+                : t.submitting
               : isEditing
-                ? 'Save changes'
-                : 'Submit report'}
+                ? t.saveChanges
+                : t.submitReport}
           </span>
         </button>
       </div>
@@ -610,12 +605,15 @@ export function ReportFormPanel({
                   id="duplicate-warning-title"
                   className="font-display text-lg font-semibold leading-snug text-[#1f241f]"
                 >
-                  Possible duplicate nearby
+                  {t.dupTitle}
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-[#4e564d]">
                   {pendingDuplicate.matches.length === 1
-                    ? `An unresolved ${pendingDuplicate.payload.animalType} report already exists within 100 m:`
-                    : `${pendingDuplicate.matches.length} unresolved ${pendingDuplicate.payload.animalType} reports already exist within 100 m:`}
+                    ? t.dupSingleDesc(tAnimal(pendingDuplicate.payload.animalType))
+                    : t.dupMultiDesc(
+                        pendingDuplicate.matches.length,
+                        tAnimal(pendingDuplicate.payload.animalType)
+                      )}
                 </p>
               </div>
             </div>
@@ -644,13 +642,16 @@ export function ReportFormPanel({
                             aria-hidden="true"
                           />
                           <span className={statusStyle.textClass}>
-                            {match.status}
+                            {tStatus(match.status)}
                           </span>
                         </span>
                         <span className="text-[#c5b69d]" aria-hidden="true">
                           ·
                         </span>
-                        <span>{formatDistanceMeters(match.distanceMeters)} away</span>
+                        <span>
+                          {formatDistanceMeters(match.distanceMeters, language)}{' '}
+                          {t.awaySuffix}
+                        </span>
                       </div>
                     </div>
                   </li>
@@ -665,7 +666,7 @@ export function ReportFormPanel({
                 disabled={isSubmitting}
                 className="inline-flex min-h-[46px] items-center justify-center rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#3f463d] transition-colors hover:bg-[#f2eadc] disabled:opacity-60"
               >
-                Cancel
+                {t.cancel}
               </button>
               <button
                 type="button"
@@ -676,7 +677,7 @@ export function ReportFormPanel({
                 {isSubmitting && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 )}
-                <span>{isSubmitting ? 'Submitting…' : 'Submit anyway'}</span>
+                <span>{isSubmitting ? t.submitting : t.submitAnyway}</span>
               </button>
             </div>
           </div>

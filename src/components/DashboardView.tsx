@@ -16,6 +16,7 @@ import {
   UrgencyLevel,
 } from '../types/report';
 import { AnimalIcon } from './AnimalIcon';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface DashboardViewProps {
   reports: AnimalReport[];
@@ -45,6 +46,7 @@ export function DashboardView({
   onReportClick,
   onViewNearby,
 }: DashboardViewProps) {
+  const { t, tStatus, tUrgency, tAnimal } = useLanguage();
   const [hoveredStatus, setHoveredStatus] = useState<ReportStatus | null>(null);
   const [hoveredAnimal, setHoveredAnimal] = useState<string | null>(null);
   const [hoveredUrgency, setHoveredUrgency] = useState<UrgencyLevel | null>(null);
@@ -164,18 +166,22 @@ export function DashboardView({
 
   const activeDonutInfo = hoveredStatus
     ? {
-        label: hoveredStatus,
+        label: tStatus(hoveredStatus),
         count: stats.statusCounts[hoveredStatus],
-        sublabel: `${formatPercent(stats.statusCounts[hoveredStatus], stats.total)} of reports`,
+        sublabel: t.dashDonutOfReports(
+          formatPercent(stats.statusCounts[hoveredStatus], stats.total)
+        ),
         color: STATUS_STYLES[hoveredStatus].color,
       }
     : {
-        label: 'Total reports',
+        label: t.dashTotalReports,
         count: stats.total,
         sublabel:
           stats.total > 0
-            ? `${formatPercent(stats.resolved, stats.total)} resolved`
-            : 'No data yet',
+            ? t.dashDonutResolvedPct(
+                formatPercent(stats.resolved, stats.total)
+              )
+            : t.dashNoDataYet,
         color: '#1c4a38',
       };
 
@@ -208,11 +214,9 @@ export function DashboardView({
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[#1c4a38] sm:text-3xl">
-            Community rescue dashboard
+            {t.dashTitle}
           </h1>
-          <p className="mt-1 text-sm text-[#5a6158]">
-            Live overview of all public animal reports and rescue progress.
-          </p>
+          <p className="mt-1 text-sm text-[#5a6158]">{t.dashSubtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -222,7 +226,7 @@ export function DashboardView({
             className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border border-[#dfd2bc] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#1c4a38] transition-all duration-150 hover:bg-[#e4eee8]"
           >
             <Compass className="h-4 w-4" aria-hidden="true" />
-            <span>Explore map</span>
+            <span>{t.dashExploreMap}</span>
           </button>
           <button
             type="button"
@@ -230,21 +234,21 @@ export function DashboardView({
             className="aas-coral-shadow inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl bg-[#e4654b] px-4 py-2 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#cf5238]"
           >
             <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-            <span>Report an animal</span>
+            <span>{t.heroReportCta}</span>
           </button>
         </div>
       </section>
 
       {/* Primary KPI cards: Total, Open, Resolved */}
       <section
-        aria-label="Report totals"
+        aria-label={t.dashTotalsAria}
         className="grid gap-4 sm:grid-cols-3"
       >
         {/* Total reports */}
         <article className="aas-card-shadow flex flex-col justify-between rounded-3xl border border-[#cde0d4] bg-[#e8f2ec] p-5 transition-transform duration-200 hover:-translate-y-0.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-[#1c4a38]">
-              Total reports
+              {t.dashTotalReports}
             </span>
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#1c4a38] text-[#faf5ec]">
               <ClipboardList className="h-5 w-5" aria-hidden="true" />
@@ -255,9 +259,7 @@ export function DashboardView({
               {stats.total}
             </div>
             <p className="mt-1.5 text-xs font-semibold text-[#3d5c4f]">
-              {stats.animalBreakdown.length}{' '}
-              {stats.animalBreakdown.length === 1 ? 'animal type' : 'animal types'}{' '}
-              reported
+              {t.dashAnimalTypesReported(stats.animalBreakdown.length)}
             </p>
           </div>
         </article>
@@ -266,7 +268,7 @@ export function DashboardView({
         <article className="aas-card-shadow flex flex-col justify-between rounded-3xl border border-[#f0cec4] bg-[#fcf0ec] p-5 transition-transform duration-200 hover:-translate-y-0.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-[#9c3623]">
-              Open reports
+              {t.dashOpenReports}
             </span>
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#e4654b] text-white">
               <FolderOpen className="h-5 w-5" aria-hidden="true" />
@@ -277,8 +279,11 @@ export function DashboardView({
               {stats.open}
             </div>
             <p className="mt-1.5 text-xs font-semibold text-[#7a4035] tabular-nums">
-              {stats.statusCounts.New} New · {stats.statusCounts.Assigned}{' '}
-              Assigned · {stats.statusCounts['In progress']} In progress
+              {t.dashOpenBreakdown(
+                stats.statusCounts.New,
+                stats.statusCounts.Assigned,
+                stats.statusCounts['In progress']
+              )}
             </p>
           </div>
         </article>
@@ -287,7 +292,7 @@ export function DashboardView({
         <article className="aas-card-shadow flex flex-col justify-between rounded-3xl border border-[#e6dac4] bg-[#fbf3e1] p-5 transition-transform duration-200 hover:-translate-y-0.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-[#6e5621]">
-              Resolved reports
+              {t.dashResolvedReports}
             </span>
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#257352] text-white">
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
@@ -324,11 +329,10 @@ export function DashboardView({
             <AnimalIcon animalType="Bird" size="md" />
           </div>
           <h2 className="mt-4 font-display text-xl font-semibold text-[#1f241f]">
-            No reports to chart yet
+            {t.dashEmptyTitle}
           </h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-[#5a6158]">
-            Once animal sighting reports are submitted, status, animal type, and
-            urgency charts will appear here automatically.
+            {t.dashEmptyDesc}
           </p>
         </section>
       ) : (
@@ -337,15 +341,15 @@ export function DashboardView({
           <div className="grid gap-5 lg:grid-cols-2">
             {/* Reports by status */}
             <section
-              aria-label="Reports by status chart"
+              aria-label={t.dashByStatusAria}
               className="aas-card-shadow flex flex-col rounded-3xl border border-[#e6dac4] bg-[#fffdf8] p-5 sm:p-6"
             >
               <div>
                 <h2 className="font-display text-lg font-semibold text-[#1f241f]">
-                  Reports by status
+                  {t.dashByStatusTitle}
                 </h2>
                 <p className="mt-0.5 text-xs font-medium text-[#6a685b]">
-                  Hover or focus a segment to inspect each stage.
+                  {t.dashByStatusHint}
                 </p>
               </div>
 
@@ -356,8 +360,8 @@ export function DashboardView({
                     height={donutSize}
                     viewBox={`0 0 ${donutSize} ${donutSize}`}
                     role="img"
-                    aria-label={`Donut chart showing reports by status: ${REPORT_STATUS_ORDER.map(
-                      (s) => `${s} ${stats.statusCounts[s]}`
+                    aria-label={`${t.dashByStatusTitle}: ${REPORT_STATUS_ORDER.map(
+                      (s) => `${tStatus(s)} ${stats.statusCounts[s]}`
                     ).join(', ')}`}
                     className="-rotate-90"
                   >
@@ -440,7 +444,7 @@ export function DashboardView({
                               aria-hidden="true"
                             />
                             <span className="text-sm font-bold text-[#1f241f]">
-                              {status}
+                              {tStatus(status)}
                             </span>
                           </span>
                           <span className="flex items-baseline gap-1.5 tabular-nums">
@@ -461,22 +465,24 @@ export function DashboardView({
 
             {/* Reports by urgency */}
             <section
-              aria-label="Reports by urgency chart"
+              aria-label={t.dashByUrgencyAria}
               className="aas-card-shadow flex flex-col rounded-3xl border border-[#e6dac4] bg-[#fffdf8] p-5 sm:p-6"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="font-display text-lg font-semibold text-[#1f241f]">
-                    Reports by urgency
+                    {t.dashByUrgencyTitle}
                   </h2>
                   <p className="mt-0.5 text-xs font-medium text-[#6a685b]">
-                    Breakdown across Low, Medium, and High priority sightings.
+                    {t.dashByUrgencyHint}
                   </p>
                 </div>
                 {hoveredUrgency && (
                   <span className="shrink-0 text-right text-xs font-bold text-[#1c4a38] tabular-nums">
-                    {stats.urgencyCounts[hoveredUrgency].open} open ·{' '}
-                    {stats.urgencyCounts[hoveredUrgency].resolved} resolved
+                    {t.dashOpenResolvedPair(
+                      stats.urgencyCounts[hoveredUrgency].open,
+                      stats.urgencyCounts[hoveredUrgency].resolved
+                    )}
                   </span>
                 )}
               </div>
@@ -499,8 +505,8 @@ export function DashboardView({
                 <div
                   className="relative z-10 grid grid-cols-3 items-end gap-4 sm:gap-7"
                   role="img"
-                  aria-label={`Column chart showing reports by urgency: ${URGENCY_LEVELS.map(
-                    (lvl) => `${lvl} ${stats.urgencyCounts[lvl].total}`
+                  aria-label={`${t.dashByUrgencyTitle}: ${URGENCY_LEVELS.map(
+                    (lvl) => `${tUrgency(lvl)} ${stats.urgencyCounts[lvl].total}`
                   ).join(', ')}`}
                 >
                   {URGENCY_LEVELS.map((level) => {
@@ -555,7 +561,7 @@ export function DashboardView({
 
                         <div className="mt-3 text-center">
                           <div className="text-sm font-extrabold text-[#1f241f]">
-                            {level}
+                            {tUrgency(level)}
                           </div>
                           <div className="text-xs font-semibold text-[#6a685b] tabular-nums">
                             {formatPercent(data.total, stats.total)}
@@ -571,16 +577,16 @@ export function DashboardView({
 
           {/* Chart 3: Reports by animal type (full width horizontal bars) */}
           <section
-            aria-label="Reports by animal type chart"
+            aria-label={t.dashByAnimalAria}
             className="aas-card-shadow rounded-3xl border border-[#e6dac4] bg-[#fffdf8] p-5 sm:p-6"
           >
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 className="font-display text-lg font-semibold text-[#1f241f]">
-                  Reports by animal type
+                  {t.dashByAnimalTitle}
                 </h2>
                 <p className="mt-0.5 text-xs font-medium text-[#6a685b]">
-                  Sorted from most frequently reported to least.
+                  {t.dashByAnimalHint}
                 </p>
               </div>
               {hoveredAnimal && (() => {
@@ -590,7 +596,8 @@ export function DashboardView({
                 if (!match) return null;
                 return (
                   <span className="text-xs font-bold text-[#1c4a38] tabular-nums">
-                    {match.type}: {match.open} open · {match.resolved} resolved
+                    {tAnimal(match.type)}:{' '}
+                    {t.dashOpenResolvedPair(match.open, match.resolved)}
                   </span>
                 );
               })()}
@@ -599,8 +606,8 @@ export function DashboardView({
             <ul
               className="mt-5 space-y-3"
               role="img"
-              aria-label={`Horizontal bar chart showing reports by animal type: ${stats.animalBreakdown
-                .map((item) => `${item.type} ${item.total}`)
+              aria-label={`${t.dashByAnimalTitle}: ${stats.animalBreakdown
+                .map((item) => `${tAnimal(item.type)} ${item.total}`)
                 .join(', ')}`}
             >
               {stats.animalBreakdown.map((item, idx) => {
@@ -633,7 +640,7 @@ export function DashboardView({
                       <span className="flex min-w-0 items-center gap-2.5">
                         <AnimalIcon animalType={item.type} size="sm" />
                         <span className="truncate text-sm font-bold text-[#1f241f]">
-                          {item.type}
+                          {tAnimal(item.type)}
                         </span>
                       </span>
 

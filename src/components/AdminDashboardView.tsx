@@ -24,6 +24,7 @@ import { formatAbsoluteTime, formatCoordinates } from '../utils/geo';
 import { AnimalIcon } from './AnimalIcon';
 import { buildWalkingDirectionsUrl } from './ReportDetailContent';
 import { StatusTimeline } from './StatusTimeline';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface AdminDashboardViewProps {
   reports: AnimalReport[];
@@ -50,6 +51,8 @@ interface AdminReportRowProps {
 }
 
 function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
+  const { language, t, tStatus, tUrgency, tAnomaly, tAnimal, tTeam } =
+    useLanguage();
   const [expanded, setExpanded] = useState(false);
   const [status, setStatus] = useState<ReportStatus>(report.status);
   const [assignedTeam, setAssignedTeam] = useState<RescueTeam>(
@@ -95,14 +98,11 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
         },
         report.status
       );
-      setSaveMessage({ tone: 'success', text: 'Changes saved.' });
+      setSaveMessage({ tone: 'success', text: t.adminChangesSaved });
     } catch (error) {
       setSaveMessage({
         tone: 'error',
-        text:
-          error instanceof Error
-            ? error.message
-            : 'Could not save handling updates.',
+        text: error instanceof Error ? error.message : t.adminSaveErr,
       });
     } finally {
       setIsSaving(false);
@@ -130,22 +130,26 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                 style={{ backgroundColor: statusStyle.color }}
                 aria-hidden="true"
               />
-              <span className={statusStyle.textClass}>{report.status}</span>
+              <span className={statusStyle.textClass}>
+                {tStatus(report.status)}
+              </span>
             </span>
             <span className="text-[#c5b69d]" aria-hidden="true">
               ·
             </span>
             <span className={`font-semibold ${urgencyStyle.textClass}`}>
-              {report.urgency} urgency
+              {t.adminUrgencySuffix(tUrgency(report.urgency))}
             </span>
             <span className="text-[#c5b69d]" aria-hidden="true">
               ·
             </span>
-            <span>{report.anomalyType}</span>
+            <span>{tAnomaly(report.anomalyType)}</span>
             <span className="text-[#c5b69d]" aria-hidden="true">
               ·
             </span>
-            <span>{report.assignedTeam || 'Unassigned'}</span>
+            <span>
+              {report.assignedTeam ? tTeam(report.assignedTeam) : t.unassigned}
+            </span>
             {report.rating !== null && (
               <>
                 <span className="text-[#c5b69d]" aria-hidden="true">
@@ -192,21 +196,29 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
 
               <div className="grid gap-1.5 text-xs text-[#5a6158]">
                 <div>
-                  <span className="font-bold text-[#1f241f]">Animal:</span>{' '}
-                  {report.animalType}
+                  <span className="font-bold text-[#1f241f]">
+                    {t.adminAnimalShort}
+                  </span>{' '}
+                  {tAnimal(report.animalType)}
                   <span className="mx-1.5 text-[#c5b69d]" aria-hidden="true">
                     ·
                   </span>
-                  <span className="font-bold text-[#1f241f]">Reporter:</span>{' '}
+                  <span className="font-bold text-[#1f241f]">
+                    {t.adminReporterShort}
+                  </span>{' '}
                   {report.reporterName}
                 </div>
                 <div>
-                  <span className="font-bold text-[#1f241f]">Address:</span>{' '}
+                  <span className="font-bold text-[#1f241f]">
+                    {t.adminAddressShort}
+                  </span>{' '}
                   {report.address}
                 </div>
                 <div className="tabular-nums">
-                  <span className="font-bold text-[#1f241f]">Reported:</span>{' '}
-                  {formatAbsoluteTime(report.createdAt)}
+                  <span className="font-bold text-[#1f241f]">
+                    {t.adminReportedShort}
+                  </span>{' '}
+                  {formatAbsoluteTime(report.createdAt, language)}
                   <span className="mx-1.5 text-[#c5b69d]" aria-hidden="true">
                     ·
                   </span>
@@ -225,14 +237,14 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#dfd2bc] bg-[#fffdf8] px-3.5 py-1.5 text-xs font-bold text-[#e4654b] transition-colors hover:bg-[#fbe9e4]"
               >
                 <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Navigate</span>
+                <span>{t.navigate}</span>
                 <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
               </a>
 
               {report.rating !== null && (
                 <div className="rounded-2xl border border-[#e8d9b5] bg-[#fbf3e1] p-3.5">
                   <div className="flex items-center gap-1 text-xs font-bold text-[#1f241f]">
-                    <span>Reporter rating:</span>
+                    <span>{t.adminReporterRatingLabel}</span>
                     <Star
                       className="h-3.5 w-3.5 fill-[#dc9221] text-[#dc9221]"
                       aria-hidden="true"
@@ -255,7 +267,7 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                     htmlFor={`admin-team-${report.id}`}
                     className="block text-xs font-bold text-[#3c433b]"
                   >
-                    Rescue team
+                    {t.adminRescueTeamLabel}
                   </label>
                   <select
                     id={`admin-team-${report.id}`}
@@ -265,10 +277,10 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                     }
                     className="mt-1 min-h-[44px] w-full rounded-xl border border-[#dfd2bc] bg-[#fffdf8] px-3 text-sm font-medium text-[#1f241f] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
                   >
-                    <option value="">Unassigned</option>
+                    <option value="">{t.unassigned}</option>
                     {RESCUE_TEAMS.map((team) => (
                       <option key={team} value={team}>
-                        {team}
+                        {tTeam(team)}
                       </option>
                     ))}
                   </select>
@@ -279,7 +291,7 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                     htmlFor={`admin-status-${report.id}`}
                     className="block text-xs font-bold text-[#3c433b]"
                   >
-                    Status
+                    {t.statusLabel}
                   </label>
                   <select
                     id={`admin-status-${report.id}`}
@@ -289,7 +301,7 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                   >
                     {statusOptions.map((option) => (
                       <option key={option} value={option}>
-                        {option}
+                        {tStatus(option)}
                       </option>
                     ))}
                   </select>
@@ -302,7 +314,7 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                     htmlFor={`admin-note-${report.id}`}
                     className="text-xs font-bold text-[#3c433b]"
                   >
-                    Handling note
+                    {t.adminHandlingNoteLabel}
                   </label>
                   <span className="text-xs text-[#6a685b] tabular-nums">
                     {handlingNote.length}/{REPORT_LIMITS.handlingNoteMax}
@@ -314,7 +326,7 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                   maxLength={REPORT_LIMITS.handlingNoteMax}
                   value={handlingNote}
                   onChange={(e) => setHandlingNote(e.target.value)}
-                  placeholder="Dispatch details, clinic handoff, or resolution notes…"
+                  placeholder={t.adminHandlingNotePlaceholder}
                   className="mt-1 w-full resize-none rounded-xl border border-[#dfd2bc] bg-[#fffdf8] px-3 py-2 text-sm text-[#1f241f] placeholder:text-[#8d887b] focus:border-[#1c4a38] focus:outline-none focus:ring-2 focus:ring-[#1c4a38]/15"
                 />
               </div>
@@ -340,7 +352,7 @@ function AdminReportRow({ report, onSaveHandling }: AdminReportRowProps) {
                 {isSaving && (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 )}
-                <span>{isSaving ? 'Saving…' : 'Save update'}</span>
+                <span>{isSaving ? t.saving : t.adminSaveUpdate}</span>
               </button>
             </div>
           </div>
@@ -354,6 +366,7 @@ export function AdminDashboardView({
   reports,
   onSaveHandling,
 }: AdminDashboardViewProps) {
+  const { t, tStatus, tUrgency } = useLanguage();
   const [statusFilter, setStatusFilter] = useState<ReportStatus | 'All'>('All');
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyLevel | 'All'>('All');
 
@@ -409,11 +422,13 @@ export function AdminDashboardView({
     <div className="aas-panel-enter flex flex-col gap-5">
       {/* Warm rounded summary cards */}
       <section
-        aria-label="Report summary metrics"
+        aria-label={t.adminMetricsAria}
         className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
       >
         <div className="aas-card-shadow rounded-2xl border border-[#e6dac4] bg-[#fffdf8] px-4 py-3.5">
-          <div className="text-xs font-bold text-[#6a685b]">Total reports</div>
+          <div className="text-xs font-bold text-[#6a685b]">
+            {t.adminTotalReports}
+          </div>
           <div className="mt-1 font-display text-3xl font-semibold text-[#1c4a38] tabular-nums">
             {reports.length}
           </div>
@@ -429,7 +444,7 @@ export function AdminDashboardView({
                 style={{ backgroundColor: STATUS_STYLES[status].color }}
                 aria-hidden="true"
               />
-              <span>{status}</span>
+              <span>{tStatus(status)}</span>
             </div>
             <div className="mt-1 font-display text-3xl font-semibold text-[#1f241f] tabular-nums">
               {counts[status]}
@@ -438,7 +453,7 @@ export function AdminDashboardView({
         ))}
         <div className="aas-card-shadow rounded-2xl border border-[#e8d9b5] bg-[#fbf3e1] px-4 py-3.5">
           <div className="text-xs font-bold text-[#6e5c31]">
-            Avg resolved rating
+            {t.adminAvgRating}
           </div>
           <div className="mt-1 flex items-baseline gap-1.5">
             {ratingStats.average !== null ? (
@@ -456,7 +471,7 @@ export function AdminDashboardView({
               </>
             ) : (
               <span className="text-sm font-semibold text-[#786a46]">
-                No ratings yet
+                {t.adminNoRatings}
               </span>
             )}
           </div>
@@ -468,10 +483,10 @@ export function AdminDashboardView({
         <div
           className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
           role="group"
-          aria-label="Filter all reports by status"
+          aria-label={t.adminFilterStatusAria}
         >
           <span className="mr-1 shrink-0 text-xs font-bold text-[#6a685b] whitespace-nowrap">
-            Status
+            {t.statusLabel}
           </span>
           <button
             type="button"
@@ -483,7 +498,7 @@ export function AdminDashboardView({
                 : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f2eadc]'
             }`}
           >
-            <span>All</span>
+            <span>{t.filterAll}</span>
             <span
               className={`tabular-nums ${
                 statusFilter === 'All' ? 'text-[#faf5ec]/75' : 'text-[#787467]'
@@ -517,7 +532,7 @@ export function AdminDashboardView({
                   }}
                   aria-hidden="true"
                 />
-                <span>{status}</span>
+                <span>{tStatus(status)}</span>
                 <span
                   className={`tabular-nums ${
                     isActive ? 'text-[#faf5ec]/75' : 'text-[#787467]'
@@ -533,10 +548,10 @@ export function AdminDashboardView({
         <div
           className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
           role="group"
-          aria-label="Filter all reports by urgency"
+          aria-label={t.adminFilterUrgencyAria}
         >
           <span className="mr-1 shrink-0 text-xs font-bold text-[#6a685b] whitespace-nowrap">
-            Urgency
+            {t.adminUrgencyLabel}
           </span>
           <button
             type="button"
@@ -548,7 +563,7 @@ export function AdminDashboardView({
                 : 'border border-[#e2d5be] bg-[#fffdf8] text-[#3f463d] hover:bg-[#f2eadc]'
             }`}
           >
-            <span>All</span>
+            <span>{t.filterAll}</span>
             <span
               className={`tabular-nums ${
                 urgencyFilter === 'All' ? 'text-white/80' : 'text-[#787467]'
@@ -583,7 +598,7 @@ export function AdminDashboardView({
                   }}
                   aria-hidden="true"
                 />
-                <span>{level}</span>
+                <span>{tUrgency(level)}</span>
                 <span
                   className={`tabular-nums ${
                     isActive ? 'text-white/80' : 'text-[#787467]'
@@ -599,21 +614,21 @@ export function AdminDashboardView({
 
       {/* Reports list */}
       <section
-        aria-label="Admin reports list"
+        aria-label={t.adminAllReportsTitle}
         className="aas-card-shadow overflow-hidden rounded-3xl border border-[#e6dac4] bg-[#fffdf8]"
       >
-        <div className="flex items-center justify-between border-b border-[#efe6d6] px-5 py-4">
+        <div className="flex items-center justify-between gap-2 border-b border-[#efe6d6] px-5 py-4">
           <h2 className="font-display text-lg font-semibold text-[#1f241f]">
-            All reports
+            {t.adminAllReportsTitle}
           </h2>
-          <span className="text-xs font-semibold text-[#6a685b]">
-            Tap any report to assign, update, or add a note
+          <span className="text-right text-xs font-semibold text-[#6a685b]">
+            {t.adminRowHint}
           </span>
         </div>
 
         {filteredReports.length === 0 ? (
           <div className="px-6 py-12 text-center text-sm font-medium text-[#5a6158]">
-            No reports match the selected status and urgency filters.
+            {t.adminNoMatches}
           </div>
         ) : (
           <ul className="divide-y divide-[#efe6d6]" role="list">

@@ -2,6 +2,7 @@ import { ChevronRight, Plus, Star } from 'lucide-react';
 import { AnimalReport, STATUS_STYLES } from '../types/report';
 import { formatRelativeTime } from '../utils/geo';
 import { AnimalIcon } from './AnimalIcon';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface MyReportsViewProps {
   reports: AnimalReport[];
@@ -16,6 +17,8 @@ export function MyReportsView({
   onSelectReport,
   onCreateReport,
 }: MyReportsViewProps) {
+  const { language, t, tStatus, tAnomaly, tAnimal, tTeam } = useLanguage();
+
   if (reports.length === 0) {
     return (
       <section className="aas-panel-enter aas-card-shadow rounded-3xl border border-[#e6dac4] bg-[#fffdf8] px-6 py-14 text-center">
@@ -24,10 +27,10 @@ export function MyReportsView({
           <AnimalIcon animalType="Turtle" size="md" />
         </div>
         <h2 className="font-display text-2xl font-semibold text-[#1f241f]">
-          You haven&apos;t submitted any reports yet
+          {t.myReportsEmptyTitle}
         </h2>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#5a6158]">
-          Reports you submit while signed in appear here with their live status, team updates, and rating option once resolved.
+          {t.myReportsEmptyDesc}
         </p>
         <button
           type="button"
@@ -35,7 +38,7 @@ export function MyReportsView({
           className="aas-coral-shadow mt-6 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#e4654b] px-6 py-2.5 text-sm font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#cf5238] active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Report an animal</span>
+          <span>{t.heroReportCta}</span>
         </button>
       </section>
     );
@@ -43,20 +46,20 @@ export function MyReportsView({
 
   return (
     <section
-      aria-label="My submitted reports"
+      aria-label={t.myReportsAria}
       className="aas-panel-enter aas-card-shadow overflow-hidden rounded-3xl border border-[#e6dac4] bg-[#fffdf8]"
     >
       <div className="flex items-center justify-between border-b border-[#efe6d6] px-5 py-4">
         <div>
           <h2 className="font-display text-lg font-semibold text-[#1f241f]">
-            My reports
+            {t.myReportsTitle}
           </h2>
           <p className="mt-0.5 text-xs font-medium text-[#5a6158]">
-            {reports.length} submitted {reports.length === 1 ? 'report' : 'reports'}
+            {t.myReportsCount(reports.length)}
           </p>
         </div>
         <span className="text-xs font-semibold text-[#6a685b]">
-          Newest first
+          {t.newestFirst}
         </span>
       </div>
 
@@ -89,29 +92,29 @@ export function MyReportsView({
                     {report.title}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-[#5a6158]">
-                    <span>{report.anomalyType}</span>
+                    <span>{tAnomaly(report.anomalyType)}</span>
                     <span className="text-[#c5b69d]" aria-hidden="true">
                       ·
                     </span>
-                    <span>{report.animalType}</span>
+                    <span>{tAnimal(report.animalType)}</span>
                     <span className="text-[#c5b69d]" aria-hidden="true">
                       ·
                     </span>
-                    <span>{formatRelativeTime(report.createdAt)}</span>
+                    <span>{formatRelativeTime(report.createdAt, language)}</span>
                     {report.assignedTeam && (
                       <>
                         <span className="text-[#c5b69d]" aria-hidden="true">
                           ·
                         </span>
                         <span className="font-semibold text-[#1c4a38]">
-                          {report.assignedTeam}
+                          {tTeam(report.assignedTeam)}
                         </span>
                       </>
                     )}
                   </div>
                   {canRateNow && (
                     <div className="mt-1 text-xs font-bold text-[#e4654b]">
-                      Resolved — tap to rate handling
+                      {t.resolvedTapToRate}
                     </div>
                   )}
                   {report.rating !== null && (
@@ -121,7 +124,7 @@ export function MyReportsView({
                         aria-hidden="true"
                       />
                       <span className="tabular-nums">
-                        Rated {report.rating}/5
+                        {t.ratedBadge(report.rating)}
                       </span>
                     </div>
                   )}
@@ -135,7 +138,7 @@ export function MyReportsView({
                       aria-hidden="true"
                     />
                     <span className={statusStyle.textClass}>
-                      {report.status}
+                      {tStatus(report.status)}
                     </span>
                   </span>
                   <ChevronRight

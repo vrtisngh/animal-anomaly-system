@@ -3,6 +3,7 @@ import { User } from 'firebase/auth';
 import { X } from 'lucide-react';
 import { NearbyReport, RatingPayload } from '../types/report';
 import { ReportDetailContent } from './ReportDetailContent';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface ReportBottomSheetProps {
   report: NearbyReport | null;
@@ -39,6 +40,8 @@ export function ReportBottomSheet({
   onConfirmSeen,
   onRequestSignIn,
 }: ReportBottomSheetProps) {
+  const { t } = useLanguage();
+
   useEffect(() => {
     if (!report) return;
 
@@ -65,7 +68,7 @@ export function ReportBottomSheet({
       className="fixed inset-0 z-[1000] flex items-end lg:hidden"
       role="dialog"
       aria-modal="true"
-      aria-label="Report details"
+      aria-label={t.reportDetailsLabel}
     >
       <div
         className="aas-backdrop-enter absolute inset-0 bg-[#15241d]/50 backdrop-blur-[2px]"
@@ -81,12 +84,12 @@ export function ReportBottomSheet({
           />
           <div className="flex items-center justify-between border-b border-[#efe6d6] px-5 pt-2 pb-2.5">
             <span className="font-display text-sm font-semibold text-[#5a6158]">
-              Report details
+              {t.reportDetailsLabel}
             </span>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close report details"
+              aria-label={t.closeReportDetailsAria}
               className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full text-[#4a5248] transition-colors hover:bg-[#f2eadc] hover:text-[#1c4a38]"
             >
               <X className="h-5 w-5" />
