@@ -38,6 +38,7 @@ export interface AnimalReport {
   handlingNote: string;
   rating: number | null;
   feedback: string;
+  seenCount: number;
 }
 
 export interface NearbyReport extends AnimalReport {

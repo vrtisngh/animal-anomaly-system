@@ -41,6 +41,7 @@ export const SAMPLE_REPORTS: AnimalReport[] = [
     handlingNote: '',
     rating: null,
     feedback: '',
+    seenCount: 0,
   },
   {
     id: 'rep-02',
@@ -66,6 +67,7 @@ export const SAMPLE_REPORTS: AnimalReport[] = [
     handlingNote: '',
     rating: null,
     feedback: '',
+    seenCount: 0,
   },
   {
     id: 'rep-03',
@@ -91,6 +93,7 @@ export const SAMPLE_REPORTS: AnimalReport[] = [
     handlingNote: '',
     rating: null,
     feedback: '',
+    seenCount: 0,
   },
   {
     id: 'rep-04',
@@ -115,6 +118,7 @@ export const SAMPLE_REPORTS: AnimalReport[] = [
     handlingNote: '',
     rating: null,
     feedback: '',
+    seenCount: 0,
   },
   {
     id: 'rep-05',
@@ -140,6 +144,7 @@ export const SAMPLE_REPORTS: AnimalReport[] = [
     handlingNote: '',
     rating: null,
     feedback: '',
+    seenCount: 0,
   },
   {
     id: 'rep-06',
@@ -165,6 +170,7 @@ export const SAMPLE_REPORTS: AnimalReport[] = [
     handlingNote: '',
     rating: null,
     feedback: '',
+    seenCount: 0,
   },
   {
     id: 'rep-07',
@@ -189,6 +195,7 @@ export const SAMPLE_REPORTS: AnimalReport[] = [
     handlingNote: '',
     rating: null,
     feedback: '',
+    seenCount: 0,
   },
   {
     id: 'rep-08',
@@ -213,5 +220,6 @@ export const SAMPLE_REPORTS: AnimalReport[] = [
     handlingNote: '',
     rating: null,
     feedback: '',
+    seenCount: 0,
   },
 ];

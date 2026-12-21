@@ -89,7 +89,8 @@ service cloud.firestore {
           'urgency',
           'assignedAt',
           'inProgressAt',
-          'resolvedAt'
+          'resolvedAt',
+          'seenCount'
         ])
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
         && data.animalType is string && data.animalType.size() >= 2 && data.animalType.size() <= 50
@@ -110,7 +111,15 @@ service cloud.firestore {
         && (!('urgency' in data) || (data.urgency is string && data.urgency in ['Low', 'Medium', 'High']))
         && (!('assignedAt' in data) || data.assignedAt is timestamp)
         && (!('inProgressAt' in data) || data.inProgressAt is timestamp)
-        && (!('resolvedAt' in data) || data.resolvedAt is timestamp);
+        && (!('resolvedAt' in data) || data.resolvedAt is timestamp)
+        && (!('seenCount' in data) || (data.seenCount is int && data.seenCount >= 0));
+    }
+
+    function isValidConfirmation(data) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && data.userId is string && data.userId == request.auth.uid
+        && data.createdAt is timestamp && data.createdAt == request.time;
     }
 
     function areSampleTimestampsValid(data) {
@@ -127,7 +136,7 @@ service cloud.firestore {
 
       // Only verified signed-in users can create reports.
       // Citizen submissions must start as 'New', bind reporterId to auth.uid,
-      // and cannot preset admin-only, rating, or status timestamp fields.
+      // and cannot preset admin-only, rating, status timestamp, or seenCount fields.
       allow create: if isVerifiedUser()
         && isValidId(reportId)
         && isValidReport(incoming())
@@ -136,6 +145,7 @@ service cloud.firestore {
         && !('handlingNote' in incoming())
         && !('rating' in incoming())
         && !('feedback' in incoming())
+        && !('seenCount' in incoming())
         && (
           (!isSampleId(reportId)
             && incoming().reporterId == request.auth.uid
@@ -229,6 +239,16 @@ service cloud.firestore {
               'handlingNote',
               'resolvedAt'
             ]))
+          ||
+          // Action 7: Verified user confirms "I saw this too" once (atomic with confirmation doc)
+          (incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['seenCount'])
+            && (
+              (!('seenCount' in existing()) && incoming().seenCount == 1)
+              || ('seenCount' in existing() && incoming().seenCount == existing().seenCount + 1)
+            )
+            && !exists(/databases/$(database)/documents/reports/$(reportId)/confirmations/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/reports/$(reportId)/confirmations/$(request.auth.uid)))
         );
 
       // Only the reporter can delete their own report, and only while status is 'New'
@@ -236,6 +256,32 @@ service cloud.firestore {
         && isValidId(reportId)
         && existing().reporterId == request.auth.uid
         && existing().status == 'New';
+
+      // Per-user "I saw this too" confirmations (strictly one immutable confirmation per user)
+      match /confirmations/{userId} {
+        allow get: if isVerifiedUser()
+          && isValidId(reportId)
+          && isValidId(userId)
+          && userId == request.auth.uid;
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(reportId)
+          && isValidId(userId)
+          && userId == request.auth.uid
+          && isValidConfirmation(incoming())
+          && !exists(/databases/$(database)/documents/reports/$(reportId)/confirmations/$(userId))
+          && exists(/databases/$(database)/documents/reports/$(reportId))
+          && (
+            (!('seenCount' in get(/databases/$(database)/documents/reports/$(reportId)).data)
+              && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.seenCount == 1)
+            || ('seenCount' in get(/databases/$(database)/documents/reports/$(reportId)).data
+              && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.seenCount
+                == get(/databases/$(database)/documents/reports/$(reportId)).data.seenCount + 1)
+          );
+
+        allow update, delete: if false;
+      }
     }
   }
 }

@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useState } from 'react';
 import {
+  CheckCircle2,
   Clock,
   ExternalLink,
+  Eye,
   Loader2,
   MapPin,
   Navigation,
@@ -32,10 +34,14 @@ interface ReportDetailContentProps {
   canManage: boolean;
   isOwnerLocked: boolean;
   canRate: boolean;
+  isSignedIn: boolean;
+  hasConfirmedSeen: boolean;
+  isCheckingConfirmation: boolean;
   onFocusOnMap: () => void;
   onEdit: () => void;
   onDelete: () => Promise<void>;
   onSubmitRating: (payload: RatingPayload) => Promise<void>;
+  onConfirmSeen: () => Promise<void>;
   showDistance?: boolean;
 }
 
@@ -48,10 +54,14 @@ export function ReportDetailContent({
   canManage,
   isOwnerLocked,
   canRate,
+  isSignedIn,
+  hasConfirmedSeen,
+  isCheckingConfirmation,
   onFocusOnMap,
   onEdit,
   onDelete,
   onSubmitRating,
+  onConfirmSeen,
   showDistance = true,
 }: ReportDetailContentProps) {
   const statusStyle = STATUS_STYLES[report.status];
@@ -70,6 +80,8 @@ export function ReportDetailContent({
     tone: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [isConfirmingSeen, setIsConfirmingSeen] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
   useEffect(() => {
     setConfirmingDelete(false);
@@ -78,7 +90,25 @@ export function ReportDetailContent({
     setHoverRating(0);
     setFeedbackValue(report.feedback ?? '');
     setRatingMessage(null);
+    setConfirmError(null);
   }, [report.id, report.rating, report.feedback]);
+
+  const handleConfirmSeenClick = async () => {
+    if (isConfirmingSeen || hasConfirmedSeen || isCheckingConfirmation) return;
+    setConfirmError(null);
+    setIsConfirmingSeen(true);
+    try {
+      await onConfirmSeen();
+    } catch (error) {
+      setConfirmError(
+        error instanceof Error
+          ? error.message
+          : 'Could not save your confirmation. Please try again.'
+      );
+    } finally {
+      setIsConfirmingSeen(false);
+    }
+  };
 
   const handleConfirmDelete = async () => {
     setDeleteError(null);
@@ -453,8 +483,74 @@ export function ReportDetailContent({
         )
       )}
 
+      {/* I saw this too confirmation */}
+      <div className="pt-1">
+        {isSignedIn ? (
+          <div>
+            <button
+              type="button"
+              onClick={() => void handleConfirmSeenClick()}
+              disabled={
+                hasConfirmedSeen || isConfirmingSeen || isCheckingConfirmation
+              }
+              aria-pressed={hasConfirmedSeen}
+              className={`inline-flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-sm font-bold transition-all duration-200 ${
+                hasConfirmedSeen
+                  ? 'border-[#1c4a38] bg-[#1c4a38] text-[#faf5ec] cursor-default'
+                  : 'border-[#cde0d4] bg-[#edf5f0] text-[#1c4a38] hover:-translate-y-0.5 hover:bg-[#dfeee5] active:scale-[0.98] disabled:cursor-wait disabled:opacity-75'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                {isConfirmingSeen || isCheckingConfirmation ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : hasConfirmedSeen ? (
+                  <CheckCircle2 className="h-4 w-4 text-[#9ce0be]" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>
+                  {isConfirmingSeen
+                    ? 'Confirming…'
+                    : hasConfirmedSeen
+                      ? 'You saw this too'
+                      : 'I saw this too'}
+                </span>
+              </span>
+              <span
+                className={`inline-flex min-w-[28px] items-center justify-center rounded-xl px-2 py-0.5 text-xs font-extrabold tabular-nums ${
+                  hasConfirmedSeen
+                    ? 'bg-[#faf5ec]/20 text-[#faf5ec]'
+                    : 'bg-[#fffdf8] text-[#1c4a38]'
+                }`}
+              >
+                {report.seenCount}
+              </span>
+            </button>
+            {confirmError && (
+              <p className="mt-1.5 text-xs font-bold text-[#b53728]">
+                {confirmError}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#e6dac4] bg-[#f5eee1] px-4 py-3 text-xs font-semibold text-[#4e564d]">
+            <span className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-[#1c4a38]" aria-hidden="true" />
+              <span className="tabular-nums">
+                {report.seenCount === 0
+                  ? 'No extra sightings confirmed yet'
+                  : `${report.seenCount} ${
+                      report.seenCount === 1 ? 'person' : 'people'
+                    } saw this too`}
+              </span>
+            </span>
+            <span className="text-[#6a685b]">Sign in to confirm</span>
+          </div>
+        )}
+      </div>
+
       {/* Primary actions */}
-      <div className="flex flex-col gap-2.5 pt-1">
+      <div className="flex flex-col gap-2.5">
         <div className="grid grid-cols-2 gap-2.5">
           <a
             href={directionsUrl}

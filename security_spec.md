@@ -15,6 +15,7 @@ Collection: `/reports/{reportId}` (top-level public civic sightings collection; 
 7. **Reporter-only rating when `Resolved`**: Only the reporter can write `rating` (int 1..5) and `feedback` (string <= 200) on their own report when `existing().status == 'Resolved'`.
 8. **Admin-only handling & server-enforced status timestamps**: Only the verified admin (`vratisingh1@gmail.com`, `email_verified == true`) can update `status`, `assignedTeam`, `handlingNote`, and the transition timestamp matching the new status (`assignedAt` for `Assigned`, `inProgressAt` for `In progress`, `resolvedAt` for `Resolved`). Every status timestamp written on create (for sample docs) or update must equal `request.time`. Non-sample citizen creates cannot set `assignedAt`, `inProgressAt`, or `resolvedAt`.
 9. **No PII stored**: `address` represents the public street/landmark where the animal was spotted (never a reporter's home address). Emails and phone numbers are never stored in `/reports`.
+10. **One-time 'I saw this too' confirmation & atomic counter**: Each verified signed-in user can confirm a report at most once via `/reports/{reportId}/confirmations/{request.auth.uid}`. Creating that document and incrementing `/reports/{reportId}.seenCount` by exactly `1` must happen atomically in the same batch (`existsAfter` / `getAfter`). Confirmation documents cannot be listed, read by other users, updated, or deleted.
 
 ## 2. The "Dirty Dozen" Attack Payloads
 
@@ -29,17 +30,23 @@ Collection: `/reports/{reportId}` (top-level public civic sightings collection; 
 9. **Spoofed Client Timestamp**: Creating report with `createdAt: Timestamp(2020-01-01)` or updating status with `assignedAt: Timestamp(2020-01-01)` instead of `request.time` -> `PERMISSION_DENIED`.
 10. **Cross-User Update**: Signed-in user `bob` attempts to edit `alice`'s `New` report -> `PERMISSION_DENIED`.
 11. **Terminal / Locked Status Edit**: Owner `alice` tries to edit or delete her report after its `status` is `'Assigned'`, `'In progress'`, or `'Resolved'` -> `PERMISSION_DENIED`.
-12. **Immutable / Privileged Field Tampering on Update**: Owner `alice` tries to change `status`, `reporterId`, `createdAt`, `assignedAt`, `inProgressAt`, or `resolvedAt` on her report -> `PERMISSION_DENIED`.
+12. **Immutable / Privileged Field Tampering on Update**: Owner `alice` tries to change `status`, `reporterId`, `createdAt`, `assignedAt`, `inProgressAt`, `resolvedAt`, or forge `seenCount` without a paired confirmation -> `PERMISSION_DENIED`.
 
 ## 3. Red Team Audit Notes
 
 - Shadow update test: blocked by `hasOnly` on `create` AND `affectedKeys().hasOnly(...)` on every `update` branch.
 - Email spoofing test: all write gates verify `request.auth.token.email_verified == true`; `isAdmin()` requires both `email_verified == true` and exact admin email match.
-- PII isolation test: `/reports` stores zero emails, phones, or private user fields.
-- Value poisoning test: `isValidReport(incoming())` wraps the entire `allow update` block and validates every optional field including `assignedAt`, `inProgressAt`, and `resolvedAt` as `timestamp`.
+- PII isolation test: `/reports` stores zero emails, phones, or private user fields. Confirmation docs cannot be listed (`allow list: if false`) and can only be `get` by `userId == request.auth.uid`.
+- Value poisoning test: `isValidReport(incoming())` wraps the entire `allow update` block and validates `seenCount` as a non-negative `int`, and `assignedAt`, `inProgressAt`, `resolvedAt` as `timestamp`.
+- Double-confirmation & counter-inflation test:
+  - Creating a report forbids presetting `seenCount`.
+  - Creating a confirmation requires `!exists(.../confirmations/{userId})`, `userId == request.auth.uid`, and `getAfter(parent).data.seenCount == old + 1`.
+  - Incrementing `seenCount` requires `!exists(.../confirmations/{uid})`, `existsAfter(.../confirmations/{uid})`, `affectedKeys().hasOnly(['seenCount'])`, and `incoming().seenCount == old + 1`.
+  - `allow update, delete: if false` on confirmation docs guarantees confirmations are strictly one-time and immutable.
 - Status timestamp spoofing test:
   - Citizen `create` forbids `assignedAt`, `inProgressAt`, `resolvedAt`.
   - Sample `create` allows `assignedAt`, `inProgressAt`, `resolvedAt` only when equal to `request.time`.
   - Admin `update` allows updating team/note without touching timestamps, OR changing status to `Assigned` / `In progress` / `Resolved` ONLY when setting that exact matching timestamp to `request.time` (other timestamps remain untouched).
 - Sample ID hijack test: `isSampleId(reportId)` allows `create` only with `reporterId == 'sample-seed'` and `!exists(...)`.
+
 

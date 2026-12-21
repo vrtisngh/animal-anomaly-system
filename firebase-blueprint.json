@@ -108,6 +108,10 @@
           "type": "string",
           "format": "date-time",
           "description": "Server timestamp recorded when the admin changes status to Resolved."
+        },
+        "seenCount": {
+          "type": "integer",
+          "description": "Count of unique signed-in citizens who confirmed 'I saw this too' on this report."
         }
       },
       "required": [
@@ -124,6 +128,25 @@
         "reporterName",
         "createdAt"
       ]
+    },
+    "ReportConfirmation": {
+      "title": "Report Confirmation",
+      "description": "Immutable record that a specific signed-in user confirmed 'I saw this too' on a report. Stored at /reports/{reportId}/confirmations/{userId} to enforce one confirmation per user per report.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the confirming user (must match document ID).",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user confirmed the report."
+        }
+      },
+      "required": ["userId", "createdAt"]
     }
   },
   "firestore": {
@@ -131,7 +154,13 @@
       "schema": {
         "$ref": "#/entities/AnimalReport"
       },
-      "description": "Publicly readable collection of citizen animal anomaly reports. Anyone can read. Only verified signed-in users can create. Reporters can edit/delete only while 'New', and can rate/add feedback only when 'Resolved'. Only the verified admin (vratisingh1@gmail.com) can update status, assignedTeam, handlingNote, and the corresponding status change timestamps (assignedAt, inProgressAt, resolvedAt)."
+      "description": "Publicly readable collection of citizen animal anomaly reports. Anyone can read. Only verified signed-in users can create. Reporters can edit/delete only while 'New', and can rate/add feedback only when 'Resolved'. Only the verified admin (vratisingh1@gmail.com) can update status, assignedTeam, handlingNote, and the corresponding status change timestamps (assignedAt, inProgressAt, resolvedAt). Verified signed-in users can atomically increment seenCount by 1 once when creating their confirmation record."
+    },
+    "/reports/{reportId}/confirmations/{userId}": {
+      "schema": {
+        "$ref": "#/entities/ReportConfirmation"
+      },
+      "description": "Private per-user 'I saw this too' confirmation documents. Users can only get and create their own document (once per report), atomically paired with incrementing the parent report's seenCount by 1. Listing, updating, and deleting are denied."
     }
   }
 }

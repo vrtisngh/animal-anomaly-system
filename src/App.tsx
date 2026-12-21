@@ -24,8 +24,10 @@ import {
 } from 'lucide-react';
 import { auth, googleProvider, testConnection } from './lib/firebase';
 import {
+  confirmReportSeen,
   createAnimalReport,
   deleteAnimalReport,
+  hasUserConfirmedReport,
   seedSampleReportsIfMissing,
   submitReportRating,
   subscribeToReports,
@@ -96,6 +98,12 @@ export default function App() {
   >('All');
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [confirmedReportIds, setConfirmedReportIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [checkingConfirmationId, setCheckingConfirmationId] = useState<
+    string | null
+  >(null);
 
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null);
   const [editingReport, setEditingReport] = useState<AnimalReport | null>(null);
@@ -126,9 +134,42 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
+      setConfirmedReportIds({});
     });
     return unsubscribe;
   }, []);
+
+  // Check once per signed-in user + selected report whether they already clicked "I saw this too"
+  useEffect(() => {
+    if (!user || !selectedReportId) return;
+    if (selectedReportId in confirmedReportIds) return;
+
+    let cancelled = false;
+    setCheckingConfirmationId(selectedReportId);
+    void hasUserConfirmedReport(selectedReportId, user.uid)
+      .then((confirmed) => {
+        if (!cancelled) {
+          setConfirmedReportIds((prev) => ({
+            ...prev,
+            [selectedReportId]: confirmed,
+          }));
+        }
+      })
+      .catch(() => {
+        // Leave unchecked so button remains usable; Firestore rules enforce once-per-user.
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCheckingConfirmationId((current) =>
+            current === selectedReportId ? null : current
+          );
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, selectedReportId, confirmedReportIds]);
 
   // Ensure users cannot stay on restricted tabs after auth changes
   useEffect(() => {
@@ -596,6 +637,24 @@ export default function App() {
       });
     },
     []
+  );
+
+  const handleConfirmSeen = useCallback(
+    async (reportId: string) => {
+      if (!user) {
+        throw new Error('Please sign in first to confirm this sighting.');
+      }
+      await confirmReportSeen(reportId, user.uid);
+      setConfirmedReportIds((prev) => ({
+        ...prev,
+        [reportId]: true,
+      }));
+      setNotice({
+        tone: 'success',
+        message: 'Thanks for confirming you saw this animal too.',
+      });
+    },
+    [user]
   );
 
   const handleSaveAdminHandling = useCallback(
@@ -1073,6 +1132,13 @@ export default function App() {
                             canManage={canManageSelectedReport}
                             isOwnerLocked={isSelectedOwnerLocked}
                             canRate={canRateSelectedReport}
+                            isSignedIn={Boolean(user)}
+                            hasConfirmedSeen={Boolean(
+                              confirmedReportIds[selectedReport.id]
+                            )}
+                            isCheckingConfirmation={
+                              checkingConfirmationId === selectedReport.id
+                            }
                             onFocusOnMap={() =>
                               handleFocusOnMap(selectedReport.id)
                             }
@@ -1082,6 +1148,9 @@ export default function App() {
                             }
                             onSubmitRating={(payload) =>
                               handleSubmitRating(selectedReport.id, payload)
+                            }
+                            onConfirmSeen={() =>
+                              handleConfirmSeen(selectedReport.id)
                             }
                           />
                         </div>
@@ -1151,6 +1220,13 @@ export default function App() {
                     canManage={canManageSelectedReport}
                     isOwnerLocked={isSelectedOwnerLocked}
                     canRate={canRateSelectedReport}
+                    isSignedIn={Boolean(user)}
+                    hasConfirmedSeen={Boolean(
+                      confirmedReportIds[selectedReport.id]
+                    )}
+                    isCheckingConfirmation={
+                      checkingConfirmationId === selectedReport.id
+                    }
                     showDistance={false}
                     onFocusOnMap={() => handleFocusOnMap(selectedReport.id)}
                     onEdit={() => handleEditReport(selectedReport)}
@@ -1158,6 +1234,7 @@ export default function App() {
                     onSubmitRating={(payload) =>
                       handleSubmitRating(selectedReport.id, payload)
                     }
+                    onConfirmSeen={() => handleConfirmSeen(selectedReport.id)}
                   />
                 </div>
               ) : (
@@ -1296,12 +1373,20 @@ export default function App() {
         canManage={canManageSelectedReport}
         isOwnerLocked={isSelectedOwnerLocked}
         canRate={canRateSelectedReport}
+        isSignedIn={Boolean(user)}
+        hasConfirmedSeen={Boolean(
+          selectedReport && confirmedReportIds[selectedReport.id]
+        )}
+        isCheckingConfirmation={Boolean(
+          selectedReport && checkingConfirmationId === selectedReport.id
+        )}
         showDistance={activeTab === 'nearby'}
         onClose={() => setMobileSheetOpen(false)}
         onFocusOnMap={handleFocusOnMap}
         onEdit={handleEditReport}
         onDelete={handleDeleteReport}
         onSubmitRating={handleSubmitRating}
+        onConfirmSeen={handleConfirmSeen}
       />
 
       {/* Sign-in prompt */}

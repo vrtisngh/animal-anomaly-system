@@ -4,7 +4,9 @@ import {
   deleteDoc,
   doc,
   documentId,
+  getDoc,
   getDocs,
+  increment,
   limit,
   onSnapshot,
   orderBy,
@@ -113,6 +115,12 @@ function mapDocToReport(id: string, data: Record<string, unknown>): AnimalReport
       typeof data.handlingNote === 'string' ? data.handlingNote : '',
     rating: validRating,
     feedback: typeof data.feedback === 'string' ? data.feedback : '',
+    seenCount:
+      typeof data.seenCount === 'number' &&
+      Number.isInteger(data.seenCount) &&
+      data.seenCount >= 0
+        ? data.seenCount
+        : 0,
   };
 }
 
@@ -359,5 +367,56 @@ export async function deleteAnimalReport(reportId: string): Promise<void> {
     await deleteDoc(doc(db, REPORTS_COLLECTION, reportId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export const CONFIRMATIONS_SUBCOLLECTION = 'confirmations';
+
+/** Checks whether the signed-in user has already confirmed "I saw this too" on a report. */
+export async function hasUserConfirmedReport(
+  reportId: string,
+  userId: string
+): Promise<boolean> {
+  const path = `${REPORTS_COLLECTION}/${reportId}/${CONFIRMATIONS_SUBCOLLECTION}/${userId}`;
+  try {
+    const snap = await getDoc(
+      doc(db, REPORTS_COLLECTION, reportId, CONFIRMATIONS_SUBCOLLECTION, userId)
+    );
+    return snap.exists();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+/**
+ * Records a user's one-time "I saw this too" confirmation atomically with
+ * incrementing the parent report's seenCount by 1.
+ */
+export async function confirmReportSeen(
+  reportId: string,
+  userId: string
+): Promise<void> {
+  const reportRef = doc(db, REPORTS_COLLECTION, reportId);
+  const confirmRef = doc(
+    db,
+    REPORTS_COLLECTION,
+    reportId,
+    CONFIRMATIONS_SUBCOLLECTION,
+    userId
+  );
+  const path = `${REPORTS_COLLECTION}/${reportId}/${CONFIRMATIONS_SUBCOLLECTION}/${userId}`;
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(confirmRef, {
+      userId,
+      createdAt: serverTimestamp(),
+    });
+    batch.update(reportRef, {
+      seenCount: increment(1),
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }

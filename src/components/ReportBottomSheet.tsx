@@ -8,12 +8,16 @@ interface ReportBottomSheetProps {
   canManage: boolean;
   isOwnerLocked: boolean;
   canRate: boolean;
+  isSignedIn: boolean;
+  hasConfirmedSeen: boolean;
+  isCheckingConfirmation: boolean;
   showDistance?: boolean;
   onClose: () => void;
   onFocusOnMap: (reportId: string) => void;
   onEdit: (report: NearbyReport) => void;
   onDelete: (reportId: string) => Promise<void>;
   onSubmitRating: (reportId: string, payload: RatingPayload) => Promise<void>;
+  onConfirmSeen: (reportId: string) => Promise<void>;
 }
 
 export function ReportBottomSheet({
@@ -21,12 +25,16 @@ export function ReportBottomSheet({
   canManage,
   isOwnerLocked,
   canRate,
+  isSignedIn,
+  hasConfirmedSeen,
+  isCheckingConfirmation,
   showDistance = true,
   onClose,
   onFocusOnMap,
   onEdit,
   onDelete,
   onSubmitRating,
+  onConfirmSeen,
 }: ReportBottomSheetProps) {
   useEffect(() => {
     if (!report) return;
@@ -89,6 +97,9 @@ export function ReportBottomSheet({
             canManage={canManage}
             isOwnerLocked={isOwnerLocked}
             canRate={canRate}
+            isSignedIn={isSignedIn}
+            hasConfirmedSeen={hasConfirmedSeen}
+            isCheckingConfirmation={isCheckingConfirmation}
             showDistance={showDistance}
             onFocusOnMap={() => {
               onFocusOnMap(report.id);
@@ -103,6 +114,7 @@ export function ReportBottomSheet({
               onClose();
             }}
             onSubmitRating={(payload) => onSubmitRating(report.id, payload)}
+            onConfirmSeen={() => onConfirmSeen(report.id)}
           />
         </div>
       </div>
